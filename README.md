@@ -62,28 +62,7 @@ Khai thác khả năng định tuyến Layer 7 của **AWS Application Load Bala
 
 ---
 
-## 5. Cấu trúc thư mục
-
-```text
-.
-├── README.md
-├── docs/
-│   ├── architecture.drawio           # File gốc sơ đồ kiến trúc (Draw.io)
-│   ├── architecture.png              # Ảnh sơ đồ kiến trúc
-│   ├── evidence/                     # Ảnh chụp AWS Console/CLI (Account ID, Region, thời gian)
-│   │   └── week1/
-│   └── report/                       # Báo cáo tổng hợp cuối kỳ
-├── infra/
-│   └── policies/
-│       └── s3-alb-logs-policy.json   # S3 Bucket Policy cho phép ELB (127311923021) ghi Access Logs
-├── apps/                             # (Tuần 2) Mã nguồn EC2, ECS, Lambda
-├── athena/                           # (Tuần 3) Câu truy vấn SQL phân tích ALB Access Logs
-└── scripts/                          # (Tuần 2) Script kiểm thử routing & đo tỷ lệ 90/10
-```
-
----
-
-## 6. Kế hoạch thực hiện (4 tuần)
+## 5. Kế hoạch thực hiện (4 tuần)
 - **Tuần 1:** Nghiên cứu dịch vụ, thiết kế kiến trúc, vẽ sơ đồ, dựng nền tảng (VPC/Subnets, `LabRole`, 2 S3 Buckets + Bucket Policy, 3 Security Groups) và gắn Tags.
 - **Tuần 2:** Triển khai 3 ứng dụng (EC2 v1/v2, ECS Fargate, Lambda), dựng ALB + các Listener Rules + Weighted 90/10 và kiểm thử từng thành phần.
 - **Tuần 3:** Bật ALB Access Logs → S3 → truy vấn Athena, siết bảo mật Security Groups, cấu hình CloudWatch Dashboard/Alarm và đóng gói IaC.
@@ -91,6 +70,6 @@ Khai thác khả năng định tuyến Layer 7 của **AWS Application Load Bala
 
 ---
 
-## 7. Ghi nhận sử dụng AI
+## 6. Ghi nhận sử dụng AI
 - Nhóm có sử dụng AI để hỗ trợ tham khảo kiến thức, rà soát thiết kế kiến trúc, soạn mẫu cấu hình/policy và debug lỗi.
 - Toàn bộ tài nguyên đều được nhóm tự triển khai, kiểm thử thực tế trên **AWS Learner Lab** và cả hai thành viên đều nắm rõ để giải thích khi vấn đáp.
