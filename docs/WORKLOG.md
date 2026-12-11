@@ -55,3 +55,55 @@
 ## 6. Ghi nhận sử dụng AI
 
 Nhóm sử dụng ChatGPT Plus để hỗ trợ nghiên cứu lý thuyết, giải thích cấu hình, tham khảo thiết kế, hướng dẫn triển khai, xử lý lỗi và chuẩn hóa báo cáo. Theo báo cáo tuần 1, các thao tác triển khai AWS và thu thập minh chứng do thành viên trực tiếp thực hiện.
+---
+
+# WEEKLY WORKLOG — TUẦN 2
+
+**Mục tiêu:** Triển khai các chức năng chính của hệ thống Advanced ALB trên AWS Learner Lab và kiểm thử từng thành phần.
+
+## 1. Thành viên A — Nguyễn Công Thành (24110131)
+
+**Vai trò:** Networking, ALB Routing, Security Groups và kiểm thử hệ thống.
+
+| STT | Công việc | Kết quả dự kiến | Giờ dự kiến |
+| --- | --- | --- | ---: |
+| 1 | Khởi tạo Application Load Balancer | ALB hoạt động trên 2 Availability Zones | 2,0 |
+| 2 | Cấu hình Target Groups và Listener Rules | Định tuyến theo Path, Host, Header và Query String | 2,5 |
+| 3 | Cấu hình Canary Deployment | Phân phối lưu lượng EC2 V1/V2 theo tỷ lệ 90/10 | 2,0 |
+| 4 | Kiểm thử và cập nhật GitHub | Script kiểm thử Routing, ảnh minh chứng và Worklog | 1,5 |
+| | **Tổng cộng** | | **8,0** |
+
+## 2. Thành viên B — Nguyễn Tuấn Anh (24110074)
+
+**Vai trò:** Compute (EC2, ECS Fargate, Lambda), S3 và Athena.
+
+| STT | Công việc | Kết quả dự kiến | Giờ dự kiến |
+| --- | --- | --- | ---: |
+| 1 | Triển khai EC2 V1/V2 | Hai phiên bản ứng dụng hoạt động trên EC2 | 2,0 |
+| 2 | Triển khai ECS Fargate | Container hoạt động và đăng ký vào Target Group | 2,5 |
+| 3 | Triển khai AWS Lambda | Lambda xử lý request từ ALB và trả về JSON | 1,5 |
+| 4 | Kiểm thử Access Logs và Athena | Ghi log vào S3, tạo bảng và thực hiện truy vấn SQL | 1,5 |
+| 5 | Cập nhật GitHub và Worklog | Source code, cấu hình và ảnh minh chứng | 0,5 |
+| | **Tổng cộng** | | **8,0** |
+
+## 3. Tổng hợp thời gian
+
+| Thành viên | Giờ dự kiến | Giờ thực tế |
+| --- | ---: | --- |
+| A — Nguyễn Công Thành | 8,0 | Chưa thực hiện |
+| B — Nguyễn Tuấn Anh | 8,0 | Chưa thực hiện |
+| **Tổng cộng** | **16,0** | Chưa thực hiện |
+
+## 4. Kết quả dự kiến tuần 2
+
+- Triển khai thành công EC2 V1/V2, ECS Fargate và Lambda.
+- Hoàn thiện ALB và 4 Target Groups.
+- Kiểm thử định tuyến theo Path, Host, Header và Query String.
+- Kiểm thử Host-based Routing bằng Host Header, không cần tên miền thực.
+- Kiểm thử Canary Deployment với tỷ lệ 90/10.
+- Kiểm tra ALB Access Logs trên S3 và truy vấn bằng Athena.
+- Cập nhật source code, commit, ảnh minh chứng và Worklog trên GitHub.
+
+## 5. Trạng thái thực hiện
+
+Chưa triển khai — Kế hoạch công việc tuần 2.
