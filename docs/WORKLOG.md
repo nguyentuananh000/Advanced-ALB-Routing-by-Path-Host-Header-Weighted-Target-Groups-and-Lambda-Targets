@@ -32,11 +32,10 @@
 
 | Thành viên | Giờ dự kiến | Giờ thực tế |
 | --- | ---: | --- |
-| A — Nguyễn Công Thành | 9,0 | Cần xác nhận |
-| B — Nguyễn Tuấn Anh | 10,0 | Cần xác nhận |
-| **Tổng cộng** | **19,0** | Cần xác nhận |
+| A — Nguyễn Công Thành | 8,0 | 9,0 |
+| B — Nguyễn Tuấn Anh | 8,0 | 10,0 |
+| **Tổng cộng** | **16,0** | **19,00** |
 
-> Số giờ dự kiến được giữ nguyên theo mục 4.3 của báo cáo Word tuần 1 mới nhất. Nhóm cần xác nhận số giờ thực tế trước khi nộp Worklog chính thức.
 
 ## 4. Kết quả tuần 1
 
@@ -59,31 +58,30 @@ Nhóm sử dụng ChatGPT Plus để hỗ trợ nghiên cứu lý thuyết, gi�
 
 # WEEKLY WORKLOG — TUẦN 2
 
-**Mục tiêu:** Triển khai các chức năng chính của hệ thống Advanced ALB trên AWS Learner Lab và kiểm thử từng thành phần.
+**Mục tiêu:** Triển khai Core Features và kiểm thử từng thành phần của hệ thống Advanced ALB trên AWS Learner Lab.
 
 ## 1. Thành viên A — Nguyễn Công Thành (24110131)
 
-**Vai trò:** Networking, ALB Routing, Security Groups và kiểm thử hệ thống.
+**Vai trò:** Trưởng nhóm — EC2 V1/V2, ALB Listener Rules và Script Test.
 
 | STT | Công việc | Kết quả dự kiến | Giờ dự kiến |
 | --- | --- | --- | ---: |
-| 1 | Khởi tạo Application Load Balancer | ALB hoạt động trên 2 Availability Zones | 2,0 |
-| 2 | Cấu hình Target Groups và Listener Rules | Định tuyến theo Path, Host, Header và Query String | 2,5 |
-| 3 | Cấu hình Canary Deployment | Phân phối lưu lượng EC2 V1/V2 theo tỷ lệ 90/10 | 2,0 |
-| 4 | Kiểm thử và cập nhật GitHub | Script kiểm thử Routing, ảnh minh chứng và Worklog | 1,5 |
+| 1 | Triển khai EC2 V1/V2 và Target Groups | 2 EC2 t3.micro, User Data, tg-ec2-v1 và tg-ec2-v2 | 2,5 |
+| 2 | Triển khai ALB và Listener Rules | Internet-facing ALB trên 2 AZ, cấu hình 6 rules và Weighted 90/10 | 2,5 |
+| 3 | Viết script kiểm thử | Kiểm thử Host, Header, Query, Path và thống kê Canary với 100–200 request | 2,0 |
+| 4 | Cập nhật GitHub và Worklog | User Data, test_routing.sh, ảnh minh chứng và Worklog | 1,0 |
 | | **Tổng cộng** | | **8,0** |
 
 ## 2. Thành viên B — Nguyễn Tuấn Anh (24110074)
 
-**Vai trò:** Compute (EC2, ECS Fargate, Lambda), S3 và Athena.
+**Vai trò:** ECS Fargate, AWS Lambda và Target Groups.
 
 | STT | Công việc | Kết quả dự kiến | Giờ dự kiến |
 | --- | --- | --- | ---: |
-| 1 | Triển khai EC2 V1/V2 | Hai phiên bản ứng dụng hoạt động trên EC2 | 2,0 |
-| 2 | Triển khai ECS Fargate | Container hoạt động và đăng ký vào Target Group | 2,5 |
-| 3 | Triển khai AWS Lambda | Lambda xử lý request từ ALB và trả về JSON | 1,5 |
-| 4 | Kiểm thử Access Logs và Athena | Ghi log vào S3, tạo bảng và thực hiện truy vấn SQL | 1,5 |
-| 5 | Cập nhật GitHub và Worklog | Source code, cấu hình và ảnh minh chứng | 0,5 |
+| 1 | Triển khai ECS Fargate | ECS Cluster, Task Definition, ECS Service và tg-ecs | 3,0 |
+| 2 | Triển khai AWS Lambda | Hàm Python 3.12 trả JSON theo định dạng ALB và tg-lambda | 2,5 |
+| 3 | Kiểm thử và tích hợp ALB | Kiểm thử độc lập ECS, Lambda và tích hợp vào ALB trên tài khoản chính | 1,5 |
+| 4 | Cập nhật GitHub và Worklog | Source code ECS, Lambda, ảnh minh chứng và Worklog | 1,0 |
 | | **Tổng cộng** | | **8,0** |
 
 ## 3. Tổng hợp thời gian
@@ -94,16 +92,53 @@ Nhóm sử dụng ChatGPT Plus để hỗ trợ nghiên cứu lý thuyết, gi�
 | B — Nguyễn Tuấn Anh | 8,0 | Chưa thực hiện |
 | **Tổng cộng** | **16,0** | Chưa thực hiện |
 
-## 4. Kết quả dự kiến tuần 2
+## 4. Kế hoạch tích hợp và kiểm thử
 
-- Triển khai thành công EC2 V1/V2, ECS Fargate và Lambda.
-- Hoàn thiện ALB và 4 Target Groups.
-- Kiểm thử định tuyến theo Path, Host, Header và Query String.
-- Kiểm thử Host-based Routing bằng Host Header, không cần tên miền thực.
-- Kiểm thử Canary Deployment với tỷ lệ 90/10.
-- Kiểm tra ALB Access Logs trên S3 và truy vấn bằng Athena.
-- Cập nhật source code, commit, ảnh minh chứng và Worklog trên GitHub.
+- Hai thành viên triển khai và kiểm thử độc lập trên tài khoản riêng.
+- Tích hợp EC2 V1/V2, ECS Fargate và Lambda vào một ALB trên tài khoản chính.
+- Kiểm tra trạng thái hoạt động của 4 Target Groups.
+- Kiểm thử 6 Listener Rules:
+  - Host: ecs.lab.local.
+  - Header: X-Canary=true.
+  - Query: backend=lambda.
+  - Path: /ecs*.
+  - Path: /lambda*.
+  - Weighted 90/10: /app*.
+- Chạy scripts/test_routing.sh với 100–200 request để đánh giá tỷ lệ Canary thực tế.
 
-## 5. Trạng thái thực hiện
+## 5. Sản phẩm dự kiến trên GitHub
 
-Chưa triển khai — Kế hoạch công việc tuần 2.
+| Thành viên | Source code / Tài liệu |
+| --- | --- |
+| A | apps/ec2-app/ |
+| A | scripts/test_routing.sh |
+| B | apps/ecs-app/ |
+| B | apps/lambda-app/ |
+| A và B | docs/evidence/week2/ |
+| A và B | WORKLOG.md |
+
+## 6. Danh sách ảnh minh chứng
+
+- [ ] Hai EC2 Instances ở trạng thái Running và có Tags.
+- [ ] ECS Cluster/Service ACTIVE và Task RUNNING.
+- [ ] Lambda Function và cấu hình Trigger/Target.
+- [ ] Danh sách 4 Target Groups và trạng thái hoạt động.
+- [ ] ALB Listener Rules đầy đủ các điều kiện định tuyến.
+- [ ] Kết quả chạy test_routing.sh và thống kê Canary 90/10.
+
+Ảnh minh chứng phải thể hiện Account ID, Region và ngày giờ.
+
+## 7. Quản lý chi phí AWS
+
+- Stop hoặc Terminate EC2 sau khi kiểm thử.
+- Giảm ECS Service về 0 task hoặc xóa Service.
+- Xóa ALB khi không tiếp tục sử dụng.
+- Kiểm tra chi phí và tài nguyên còn hoạt động cuối phiên Lab.
+
+## 8. Ghi nhận sử dụng AI
+
+Cập nhật theo nội dung hỗ trợ AI thực tế trong tuần 2.
+
+## 9. Trạng thái thực hiện
+
+Chưa triển khai — Kế hoạch và phân công công việc tuần 2.
