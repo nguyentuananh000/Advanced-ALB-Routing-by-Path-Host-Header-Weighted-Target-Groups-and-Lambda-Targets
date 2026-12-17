@@ -1,0 +1,26 @@
+{
+  "family": "advanced-alb-ecs-task",
+  "networkMode": "awsvpc",
+  "requiresCompatibilities": ["FARGATE"],
+  "cpu": "256",
+  "memory": "512",
+  "executionRoleArn": "arn:aws:iam::052275844369:role/LabRole",
+  "taskRoleArn": "arn:aws:iam::052275844369:role/LabRole",
+  "containerDefinitions": [
+    {
+      "name": "ecs-app",
+      "image": "public.ecr.aws/nginx/nginx:alpine",
+      "essential": true,
+      "portMappings": [
+        {
+          "containerPort": 80,
+          "protocol": "tcp"
+        }
+      ],
+      "entryPoint": ["sh", "-c"],
+      "command": [
+        "echo '{\"app\":\"ecs-service\",\"backend_type\":\"ECS Fargate\",\"version\":\"1.0\"}' > /usr/share/nginx/html/index.json && echo 'OK' > /usr/share/nginx/html/health && printf 'server { listen 80; location = /health { alias /usr/share/nginx/html/health; } location / { default_type application/json; rewrite ^ /index.json break; root /usr/share/nginx/html; } }\n' > /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"
+      ]
+    }
+  ]
+}
