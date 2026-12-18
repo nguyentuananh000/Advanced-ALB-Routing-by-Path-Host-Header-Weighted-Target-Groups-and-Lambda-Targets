@@ -278,7 +278,7 @@ Hệ thống đã tích hợp thành công EC2 V1/V2, ECS Fargate và AWS Lambda
 
 Các chức năng Host, Header, Query, Path Routing và Weighted Canary đã được kiểm thử thực tế.
 
-Công việc chốt tuần: xác nhận giờ thực tế, kiểm tra source code trên GitHub, chạy xác nhận script Bash và cập nhật đầy đủ ảnh minh chứng.
+Công việc chốt tuần: đã xác nhận giờ thực tế, kiểm tra source code trên GitHub, chạy xác nhận script Bash và cập nhật đầy đủ ảnh minh chứng.
 
 ---
 
