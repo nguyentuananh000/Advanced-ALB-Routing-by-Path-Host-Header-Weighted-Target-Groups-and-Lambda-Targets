@@ -8,7 +8,7 @@
                 "AWS": "arn:aws:iam::127311923021:root"
             },
             "Action": "s3:PutObject",
-            "Resource": "arn:aws:s3:::advanced-alb-logs-052275844369/AWSLogs/052275844369/*"
+            "Resource": "arn:aws:s3:::advanced-alb-logs-566520405475/AWSLogs/566520405475/*"
         }
     ]
 }
