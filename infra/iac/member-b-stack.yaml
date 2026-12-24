@@ -1,0 +1,257 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Advanced ALB Project (Week 3 - Member B IaC):
+  S3 Buckets + ALB Access Logs Policy, AWS Lambda + Target Group,
+  ECS Fargate Cluster/Task/Service + Target Group, and CloudWatch 5XX Alarm.
+  AWS Learner Lab compliant (us-east-1, uses existing LabRole, no IAM creation).
+
+Parameters:
+  StackPrefix:
+    Type: String
+    Default: iac-alb
+    Description: Short prefix (max 12 chars) to avoid name collisions with manual resources.
+  OwnerName:
+    Type: String
+    Default: NguyenTuanAnh
+    Description: Value for the Owner tag.
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+    Description: Select your Default VPC.
+  SubnetIds:
+    Type: List<AWS::EC2::Subnet::Id>
+    Description: Select 2 Public Subnets (e.g., us-east-1a and us-east-1b).
+  EcsSecurityGroupId:
+    Type: AWS::EC2::SecurityGroup::Id
+    Description: Select existing ecs-sg (created by Member A in Week 1).
+  EcsDesiredCount:
+    Type: Number
+    Default: 0
+    AllowedValues: [0, 1]
+    Description: Keep 0 for $0 IaC verification; set 1 when running live demo.
+  AlbFullName:
+    Type: String
+    Default: app/advanced-alb/5c5ad1f09f53ee53
+    Description: ALB dimension value for CloudWatch Alarm (app/<name>/<id>).
+
+Resources:
+  # ============================================================
+  # 1. S3 Buckets & ALB Access Logs Policy (us-east-1 ELB: 127311923021)
+  # ============================================================
+  AlbLogsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${StackPrefix}-logs-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  AlbLogsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AlbLogsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowELBAccessLogsPutObject
+            Effect: Allow
+            Principal:
+              AWS: arn:aws:iam::127311923021:root
+            Action: s3:PutObject
+            Resource: !Sub "arn:aws:s3:::${AlbLogsBucket}/AWSLogs/${AWS::AccountId}/*"
+
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${StackPrefix}-athena-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 2. AWS Lambda Function + Invoke Permission + Target Group
+  # ============================================================
+  AlbLambdaFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${StackPrefix}-lambda"
+      Runtime: python3.12
+      Handler: index.lambda_handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      Timeout: 10
+      MemorySize: 128
+      Code:
+        ZipFile: |
+          import json
+
+          def lambda_handler(event, context):
+              payload = {
+                  "app": "lambda-service",
+                  "backend_type": "AWS Lambda",
+                  "version": "1.0",
+                  "path": event.get("path", "/"),
+                  "query": event.get("queryStringParameters") or {}
+              }
+              return {
+                  "statusCode": 200,
+                  "statusDescription": "200 OK",
+                  "isBase64Encoded": False,
+                  "headers": {"Content-Type": "application/json"},
+                  "body": json.dumps(payload)
+              }
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  LambdaInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt AlbLambdaFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: elasticloadbalancing.amazonaws.com
+
+  LambdaTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    DependsOn: LambdaInvokePermission
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-lambda"
+      TargetType: lambda
+      HealthCheckEnabled: false
+      Targets:
+        - Id: !GetAtt AlbLambdaFunction.Arn
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 3. ECS Fargate (Cluster, Task Definition, Service) + Target Group
+  # ============================================================
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub "${StackPrefix}-ecs-cluster"
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  EcsTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${StackPrefix}-ecs-task"
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      TaskRoleArn: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      ContainerDefinitions:
+        - Name: ecs-app
+          Image: public.ecr.aws/nginx/nginx:alpine
+          Essential: true
+          PortMappings:
+            - ContainerPort: 80
+              Protocol: tcp
+          EntryPoint:
+            - sh
+            - -c
+          Command:
+            - >-
+              echo '{"app":"ecs-service","backend_type":"ECS Fargate","version":"1.0"}' > /usr/share/nginx/html/index.json &&
+              echo 'OK' > /usr/share/nginx/html/health &&
+              printf 'server { listen 80; location = /health { alias /usr/share/nginx/html/health; } location / { default_type application/json; rewrite ^ /index.json break; root /usr/share/nginx/html; } }\n' > /etc/nginx/conf.d/default.conf &&
+              nginx -g 'daemon off;'
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  EcsTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-ecs"
+      TargetType: ip
+      Protocol: HTTP
+      Port: 80
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # Note: LoadBalancers block can be attached once combined with Member A's ALB Listener stack
+  EcsService:
+    Type: AWS::ECS::Service
+    Properties:
+      ServiceName: !Sub "${StackPrefix}-ecs-service"
+      Cluster: !Ref EcsCluster
+      TaskDefinition: !Ref EcsTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: !Ref EcsDesiredCount
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets: !Ref SubnetIds
+          SecurityGroups:
+            - !Ref EcsSecurityGroupId
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 4. CloudWatch 5XX Alarm (Foundation for Phase 2 Auto-Rollback)
+  # ============================================================
+  AlbHigh5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${StackPrefix}-high-5xx-alarm"
+      AlarmDescription: Alert when ALB 5XX errors >= 5 in 1 minute (foundation for Phase 2 canary rollback)
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !Ref AlbFullName
+
+Outputs:
+  LogsBucketName:
+    Description: S3 Bucket for ALB Access Logs
+    Value: !Ref AlbLogsBucket
+  AthenaBucketName:
+    Description: S3 Bucket for Athena Query Results
+    Value: !Ref AthenaResultsBucket
+  LambdaTargetGroupArn:
+    Description: ARN of tg-lambda (for Member A ALB Listener Rule)
+    Value: !Ref LambdaTargetGroup
+  EcsTargetGroupArn:
+    Description: ARN of tg-ecs (for Member A ALB Listener Rule)
+    Value: !Ref EcsTargetGroup
