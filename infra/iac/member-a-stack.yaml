@@ -1,0 +1,421 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Advanced ALB Project - Week 3 - Member A IaC.
+  Security Groups, EC2 v1/v2, Target Groups,
+  Application Load Balancer and advanced Listener Rules.
+
+Parameters:
+  StackPrefix:
+    Type: String
+    Default: iac-alb
+    MaxLength: 12
+    AllowedPattern: '[a-z][a-z0-9-]*'
+
+  OwnerName:
+    Type: String
+    Default: NguyenCongThanh
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet::Id
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet::Id
+
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+  InstanceType:
+    Type: String
+    Default: t3.micro
+
+  EcsTargetGroupArn:
+    Type: String
+    Description: ECS Target Group ARN from Member B stack.
+
+  LambdaTargetGroupArn:
+    Type: String
+    Description: Lambda Target Group ARN from Member B stack.
+
+Resources:
+
+  # ============================================================
+  # 1. Security Groups
+  # ============================================================
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow public HTTP access to ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-alb-sg"
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  Ec2SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow HTTP only from ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ec2-sg"
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  EcsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Allow ECS HTTP only from ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ecs-sg"
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 2. EC2 Backend V1
+  # ============================================================
+
+  Ec2V1:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: LabInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet1
+          GroupSet:
+            - !Ref Ec2SecurityGroup
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -e
+
+          dnf install -y httpd
+
+          systemctl enable httpd
+          systemctl start httpd
+
+          echo '{"backend":"ec2-v1","version":"1.0"}' > /var/www/html/index.html
+
+          echo "OK" > /var/www/html/health
+
+          cp /var/www/html/index.html /var/www/html/app
+
+          systemctl restart httpd
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ec2-v1"
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 3. EC2 Backend V2
+  # ============================================================
+
+  Ec2V2:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: LabInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet2
+          GroupSet:
+            - !Ref Ec2SecurityGroup
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -e
+
+          dnf install -y httpd
+
+          systemctl enable httpd
+          systemctl start httpd
+
+          echo '{"backend":"ec2-v2","version":"2.0"}' > /var/www/html/index.html
+
+          echo "OK" > /var/www/html/health
+
+          cp /var/www/html/index.html /var/www/html/app
+
+          systemctl restart httpd
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ec2-v2"
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 4. EC2 Target Groups
+  # ============================================================
+
+  Ec2V1TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-ec2-v1"
+      TargetType: instance
+      Protocol: HTTP
+      Port: 80
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      Matcher:
+        HttpCode: '200'
+      Targets:
+        - Id: !Ref Ec2V1
+          Port: 80
+
+  Ec2V2TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-ec2-v2"
+      TargetType: instance
+      Protocol: HTTP
+      Port: 80
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      Matcher:
+        HttpCode: '200'
+      Targets:
+        - Id: !Ref Ec2V2
+          Port: 80
+
+  # ============================================================
+  # 5. Application Load Balancer
+  # ============================================================
+
+  ApplicationLoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    Properties:
+      Name: !Sub "${StackPrefix}-alb"
+      Type: application
+      Scheme: internet-facing
+      IpAddressType: ipv4
+      Subnets:
+        - !Ref PublicSubnet1
+        - !Ref PublicSubnet2
+      SecurityGroups:
+        - !Ref AlbSecurityGroup
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+        - Key: Owner
+          Value: !Ref OwnerName
+
+  # ============================================================
+  # 6. HTTP Listener - Default Routing
+  # ============================================================
+
+  HttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ApplicationLoadBalancer
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref Ec2V1TargetGroup
+
+  # ============================================================
+  # 7. Host-based Routing
+  # ============================================================
+
+  HostEcsRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 10
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values:
+              - ecs.lab.local
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref EcsTargetGroupArn
+
+  # ============================================================
+  # 8. Header-based Routing
+  # ============================================================
+
+  HeaderCanaryRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 20
+      Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Canary
+            Values:
+              - 'true'
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref Ec2V2TargetGroup
+
+  # ============================================================
+  # 9. Query String Routing
+  # ============================================================
+
+  QueryLambdaRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 30
+      Conditions:
+        - Field: query-string
+          QueryStringConfig:
+            Values:
+              - Key: backend
+                Value: lambda
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref LambdaTargetGroupArn
+
+  # ============================================================
+  # 10. Path-based Routing - ECS
+  # ============================================================
+
+  PathEcsRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 40
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /ecs*
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref EcsTargetGroupArn
+
+  # ============================================================
+  # 11. Path-based Routing - Lambda
+  # ============================================================
+
+  PathLambdaRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 50
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /lambda*
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref LambdaTargetGroupArn
+
+  # ============================================================
+  # 12. Weighted Canary Routing - 90/10
+  # ============================================================
+
+  WeightedCanaryRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 60
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /app*
+      Actions:
+        - Type: forward
+          ForwardConfig:
+            TargetGroups:
+              - TargetGroupArn: !Ref Ec2V1TargetGroup
+                Weight: 90
+              - TargetGroupArn: !Ref Ec2V2TargetGroup
+                Weight: 10
+            TargetGroupStickinessConfig:
+              Enabled: false
+
+Outputs:
+
+  AlbDnsName:
+    Description: Application Load Balancer DNS
+    Value: !GetAtt ApplicationLoadBalancer.DNSName
+
+  AlbUrl:
+    Description: Application URL
+    Value: !Sub "http://${ApplicationLoadBalancer.DNSName}"
+
+  AlbFullName:
+    Description: ALB dimension for CloudWatch
+    Value: !GetAtt ApplicationLoadBalancer.LoadBalancerFullName
+
+  AlbSecurityGroupId:
+    Value: !Ref AlbSecurityGroup
+
+  Ec2SecurityGroupId:
+    Value: !Ref Ec2SecurityGroup
+
+  EcsSecurityGroupId:
+    Value: !Ref EcsSecurityGroup
+
+  Ec2V1InstanceId:
+    Value: !Ref Ec2V1
+
+  Ec2V2InstanceId:
+    Value: !Ref Ec2V2
+
+  Ec2V1PublicIp:
+    Value: !GetAtt Ec2V1.PublicIp
+
+  Ec2V2PublicIp:
+    Value: !GetAtt Ec2V2.PublicIp
+
+  Ec2V1TargetGroupArn:
+    Value: !Ref Ec2V1TargetGroup
+
+  Ec2V2TargetGroupArn:
+    Value: !Ref Ec2V2TargetGroup
+
+  HttpListenerArn:
+    Value: !Ref HttpListener

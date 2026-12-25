@@ -1,0 +1,748 @@
+
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >
+  Advanced ALB Project - Week 3 - Full Infrastructure as Code.
+  Integrated EC2, ECS Fargate, Lambda, ALB, S3 and CloudWatch.
+  Uses existing AWS Learner Lab IAM roles.
+
+Parameters:
+  StackPrefix:
+    Type: String
+    Default: iac-full
+    MaxLength: 12
+    AllowedPattern: '[a-z][a-z0-9-]*'
+
+  VpcId:
+    Type: AWS::EC2::VPC::Id
+
+  PublicSubnet1:
+    Type: AWS::EC2::Subnet::Id
+
+  PublicSubnet2:
+    Type: AWS::EC2::Subnet::Id
+
+  LatestAmiId:
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-x86_64
+
+  InstanceType:
+    Type: String
+    Default: t3.micro
+
+  EcsDesiredCount:
+    Type: Number
+    Default: 1
+    AllowedValues: [0, 1]
+
+Resources:
+
+  # ============================================================
+  # 1. SECURITY GROUPS - MEMBER A
+  # ============================================================
+
+  AlbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Public HTTP access to ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          CidrIp: 0.0.0.0/0
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-alb-sg"
+        - Key: Project
+          Value: Advanced-ALB
+
+  Ec2SecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: EC2 HTTP access only from ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ec2-sg"
+        - Key: Project
+          Value: Advanced-ALB
+
+  EcsSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: ECS HTTP access only from ALB
+      VpcId: !Ref VpcId
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 80
+          ToPort: 80
+          SourceSecurityGroupId: !Ref AlbSecurityGroup
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ecs-sg"
+        - Key: Project
+          Value: Advanced-ALB
+
+  # ============================================================
+  # 2. S3 LOGGING AND ATHENA BUCKETS - MEMBER B
+  # ============================================================
+
+  AlbLogsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${StackPrefix}-logs-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  AlbLogsBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref AlbLogsBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowELBAccessLogsPutObject
+            Effect: Allow
+            Principal:
+              Service: logdelivery.elasticloadbalancing.amazonaws.com
+            Action: s3:PutObject
+            Resource: !Sub "arn:aws:s3:::${AlbLogsBucket}/AWSLogs/${AWS::AccountId}/*"
+
+  AthenaResultsBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub "${StackPrefix}-athena-${AWS::AccountId}"
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  # ============================================================
+  # 3. EC2 V1 - MEMBER A
+  # ============================================================
+
+  Ec2V1:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: LabInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet1
+          GroupSet:
+            - !Ref Ec2SecurityGroup
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -e
+
+          dnf install -y httpd
+
+          systemctl enable httpd
+          systemctl start httpd
+
+          echo '{"backend":"ec2-v1","version":"1.0"}' > /var/www/html/index.html
+
+          echo "OK" > /var/www/html/health
+
+          cp /var/www/html/index.html /var/www/html/app
+
+          systemctl restart httpd
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ec2-v1"
+        - Key: Project
+          Value: Advanced-ALB
+
+  # ============================================================
+  # 4. EC2 V2 - MEMBER A
+  # ============================================================
+
+  Ec2V2:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref LatestAmiId
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: LabInstanceProfile
+      NetworkInterfaces:
+        - DeviceIndex: '0'
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref PublicSubnet2
+          GroupSet:
+            - !Ref Ec2SecurityGroup
+      UserData:
+        Fn::Base64: |
+          #!/bin/bash
+          set -e
+
+          dnf install -y httpd
+
+          systemctl enable httpd
+          systemctl start httpd
+
+          echo '{"backend":"ec2-v2","version":"2.0"}' > /var/www/html/index.html
+
+          echo "OK" > /var/www/html/health
+
+          cp /var/www/html/index.html /var/www/html/app
+
+          systemctl restart httpd
+      Tags:
+        - Key: Name
+          Value: !Sub "${StackPrefix}-ec2-v2"
+        - Key: Project
+          Value: Advanced-ALB
+
+  # ============================================================
+  # 5. EC2 TARGET GROUPS - MEMBER A
+  # ============================================================
+
+  Ec2V1TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-ec2-v1"
+      TargetType: instance
+      Protocol: HTTP
+      Port: 80
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      Matcher:
+        HttpCode: '200'
+      Targets:
+        - Id: !Ref Ec2V1
+          Port: 80
+
+  Ec2V2TargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-ec2-v2"
+      TargetType: instance
+      Protocol: HTTP
+      Port: 80
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      Matcher:
+        HttpCode: '200'
+      Targets:
+        - Id: !Ref Ec2V2
+          Port: 80
+
+  # ============================================================
+  # 6. LAMBDA FUNCTION AND TARGET GROUP - MEMBER B
+  # ============================================================
+
+  AlbLambdaFunction:
+    Type: AWS::Lambda::Function
+    Properties:
+      FunctionName: !Sub "${StackPrefix}-lambda"
+      Runtime: python3.12
+      Handler: index.lambda_handler
+      Role: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      Timeout: 10
+      MemorySize: 128
+      Code:
+        ZipFile: |
+          import json
+
+          def lambda_handler(event, context):
+              payload = {
+                  "app": "lambda-service",
+                  "backend_type": "AWS Lambda",
+                  "version": "1.0",
+                  "path": event.get("path", "/"),
+                  "query": event.get("queryStringParameters") or {}
+              }
+
+              return {
+                  "statusCode": 200,
+                  "statusDescription": "200 OK",
+                  "isBase64Encoded": False,
+                  "headers": {
+                      "Content-Type": "application/json"
+                  },
+                  "body": json.dumps(payload)
+              }
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  LambdaInvokePermission:
+    Type: AWS::Lambda::Permission
+    Properties:
+      FunctionName: !GetAtt AlbLambdaFunction.Arn
+      Action: lambda:InvokeFunction
+      Principal: elasticloadbalancing.amazonaws.com
+      SourceAccount: !Ref AWS::AccountId
+      SourceArn: !Sub "arn:${AWS::Partition}:elasticloadbalancing:${AWS::Region}:${AWS::AccountId}:targetgroup/${StackPrefix}-tg-lambda/*"
+
+  LambdaTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    DependsOn: LambdaInvokePermission
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-lambda"
+      TargetType: lambda
+      HealthCheckEnabled: false
+      Targets:
+        - Id: !GetAtt AlbLambdaFunction.Arn
+
+  # ============================================================
+  # 7. ECS FARGATE CLUSTER AND TASK - MEMBER B
+  # ============================================================
+
+  EcsCluster:
+    Type: AWS::ECS::Cluster
+    Properties:
+      ClusterName: !Sub "${StackPrefix}-ecs-cluster"
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  EcsTaskDefinition:
+    Type: AWS::ECS::TaskDefinition
+    Properties:
+      Family: !Sub "${StackPrefix}-ecs-task"
+      NetworkMode: awsvpc
+      RequiresCompatibilities:
+        - FARGATE
+      Cpu: '256'
+      Memory: '512'
+      ExecutionRoleArn: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      TaskRoleArn: !Sub "arn:aws:iam::${AWS::AccountId}:role/LabRole"
+      ContainerDefinitions:
+        - Name: ecs-app
+          Image: public.ecr.aws/nginx/nginx:alpine
+          Essential: true
+          PortMappings:
+            - ContainerPort: 80
+              Protocol: tcp
+          EntryPoint:
+            - sh
+            - -c
+          Command:
+            - >-
+              echo '{"app":"ecs-service","backend_type":"ECS Fargate","version":"1.0"}' > /usr/share/nginx/html/index.json &&
+              echo 'OK' > /usr/share/nginx/html/health &&
+              printf 'server { listen 80; location = /health { alias /usr/share/nginx/html/health; } location / { default_type application/json; rewrite ^ /index.json break; root /usr/share/nginx/html; } }\n' > /etc/nginx/conf.d/default.conf &&
+              nginx -g 'daemon off;'
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  EcsTargetGroup:
+    Type: AWS::ElasticLoadBalancingV2::TargetGroup
+    Properties:
+      Name: !Sub "${StackPrefix}-tg-ecs"
+      TargetType: ip
+      Protocol: HTTP
+      Port: 80
+      VpcId: !Ref VpcId
+      HealthCheckPath: /health
+      HealthCheckIntervalSeconds: 30
+      HealthyThresholdCount: 2
+      UnhealthyThresholdCount: 2
+      Matcher:
+        HttpCode: '200'
+
+  # ============================================================
+  # 8. APPLICATION LOAD BALANCER AND ACCESS LOGS
+  # ============================================================
+
+  ApplicationLoadBalancer:
+    Type: AWS::ElasticLoadBalancingV2::LoadBalancer
+    DependsOn: AlbLogsBucketPolicy
+    Properties:
+      Name: !Sub "${StackPrefix}-alb"
+      Type: application
+      Scheme: internet-facing
+      IpAddressType: ipv4
+      Subnets:
+        - !Ref PublicSubnet1
+        - !Ref PublicSubnet2
+      SecurityGroups:
+        - !Ref AlbSecurityGroup
+      LoadBalancerAttributes:
+        - Key: access_logs.s3.enabled
+          Value: 'true'
+        - Key: access_logs.s3.bucket
+          Value: !Ref AlbLogsBucket
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  # ============================================================
+  # 9. HTTP LISTENER AND DEFAULT ROUTING
+  # ============================================================
+
+  HttpListener:
+    Type: AWS::ElasticLoadBalancingV2::Listener
+    Properties:
+      LoadBalancerArn: !Ref ApplicationLoadBalancer
+      Protocol: HTTP
+      Port: 80
+      DefaultActions:
+        - Type: forward
+          TargetGroupArn: !Ref Ec2V1TargetGroup
+
+  # ============================================================
+  # 10. HOST ROUTING
+  # ============================================================
+
+  HostEcsRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 10
+      Conditions:
+        - Field: host-header
+          HostHeaderConfig:
+            Values:
+              - ecs.lab.local
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref EcsTargetGroup
+
+  # ============================================================
+  # 11. HEADER ROUTING
+  # ============================================================
+
+  HeaderCanaryRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 20
+      Conditions:
+        - Field: http-header
+          HttpHeaderConfig:
+            HttpHeaderName: X-Canary
+            Values:
+              - 'true'
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref Ec2V2TargetGroup
+
+  # ============================================================
+  # 12. QUERY STRING ROUTING
+  # ============================================================
+
+  QueryLambdaRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 30
+      Conditions:
+        - Field: query-string
+          QueryStringConfig:
+            Values:
+              - Key: backend
+                Value: lambda
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref LambdaTargetGroup
+
+  # ============================================================
+  # 13. PATH ROUTING - ECS
+  # ============================================================
+
+  PathEcsRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 40
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /ecs*
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref EcsTargetGroup
+
+  # ============================================================
+  # 14. PATH ROUTING - LAMBDA
+  # ============================================================
+
+  PathLambdaRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 50
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /lambda*
+      Actions:
+        - Type: forward
+          TargetGroupArn: !Ref LambdaTargetGroup
+
+  # ============================================================
+  # 15. WEIGHTED CANARY ROUTING - 90/10
+  # ============================================================
+
+  WeightedCanaryRule:
+    Type: AWS::ElasticLoadBalancingV2::ListenerRule
+    Properties:
+      ListenerArn: !Ref HttpListener
+      Priority: 60
+      Conditions:
+        - Field: path-pattern
+          PathPatternConfig:
+            Values:
+              - /app*
+      Actions:
+        - Type: forward
+          ForwardConfig:
+            TargetGroups:
+              - TargetGroupArn: !Ref Ec2V1TargetGroup
+                Weight: 90
+              - TargetGroupArn: !Ref Ec2V2TargetGroup
+                Weight: 10
+            TargetGroupStickinessConfig:
+              Enabled: false
+
+  # ============================================================
+  # 16. ECS SERVICE - INTEGRATED WITH ALB
+  # ============================================================
+
+  EcsService:
+    Type: AWS::ECS::Service
+    DependsOn:
+      - HostEcsRule
+      - PathEcsRule
+    Properties:
+      ServiceName: !Sub "${StackPrefix}-ecs-service"
+      Cluster: !Ref EcsCluster
+      TaskDefinition: !Ref EcsTaskDefinition
+      LaunchType: FARGATE
+      DesiredCount: !Ref EcsDesiredCount
+      HealthCheckGracePeriodSeconds: 60
+      NetworkConfiguration:
+        AwsvpcConfiguration:
+          AssignPublicIp: ENABLED
+          Subnets:
+            - !Ref PublicSubnet1
+            - !Ref PublicSubnet2
+          SecurityGroups:
+            - !Ref EcsSecurityGroup
+      LoadBalancers:
+        - ContainerName: ecs-app
+          ContainerPort: 80
+          TargetGroupArn: !Ref EcsTargetGroup
+      Tags:
+        - Key: Project
+          Value: Advanced-ALB
+
+  # ============================================================
+  # 17. CLOUDWATCH 5XX ALARM
+  # ============================================================
+
+  AlbHigh5xxAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: !Sub "${StackPrefix}-high-5xx-alarm"
+      AlarmDescription: ALB 5XX errors greater than or equal to 5 in one minute
+      Namespace: AWS/ApplicationELB
+      MetricName: HTTPCode_ELB_5XX_Count
+      Statistic: Sum
+      Period: 60
+      EvaluationPeriods: 1
+      Threshold: 5
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      TreatMissingData: notBreaching
+      Dimensions:
+        - Name: LoadBalancer
+          Value: !GetAtt ApplicationLoadBalancer.LoadBalancerFullName
+
+  # ============================================================
+  # 18. CLOUDWATCH DASHBOARD
+  # ============================================================
+
+  AlbDashboard:
+    Type: AWS::CloudWatch::Dashboard
+    Properties:
+      DashboardName: !Sub "${StackPrefix}-dashboard"
+      DashboardBody: !Sub |
+        {
+          "widgets": [
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "ALB Request Count",
+                "region": "${AWS::Region}",
+                "period": 60,
+                "stat": "Sum",
+                "metrics": [
+                  ["AWS/ApplicationELB", "RequestCount",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}"]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 0,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "Target Response Time",
+                "region": "${AWS::Region}",
+                "period": 60,
+                "stat": "Average",
+                "metrics": [
+                  ["AWS/ApplicationELB", "TargetResponseTime",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}"]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 0,
+              "y": 6,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "Healthy Target Count",
+                "region": "${AWS::Region}",
+                "period": 60,
+                "stat": "Minimum",
+                "metrics": [
+                  ["AWS/ApplicationELB", "HealthyHostCount",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}",
+                   "TargetGroup",
+                   "${Ec2V1TargetGroup.TargetGroupFullName}"],
+                  ["AWS/ApplicationELB", "HealthyHostCount",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}",
+                   "TargetGroup",
+                   "${Ec2V2TargetGroup.TargetGroupFullName}"],
+                  ["AWS/ApplicationELB", "HealthyHostCount",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}",
+                   "TargetGroup",
+                   "${EcsTargetGroup.TargetGroupFullName}"]
+                ]
+              }
+            },
+            {
+              "type": "metric",
+              "x": 12,
+              "y": 6,
+              "width": 12,
+              "height": 6,
+              "properties": {
+                "title": "HTTP 5XX Errors",
+                "region": "${AWS::Region}",
+                "period": 60,
+                "stat": "Sum",
+                "metrics": [
+                  ["AWS/ApplicationELB", "HTTPCode_ELB_5XX_Count",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}"],
+                  ["AWS/ApplicationELB", "HTTPCode_Target_5XX_Count",
+                   "LoadBalancer",
+                   "${ApplicationLoadBalancer.LoadBalancerFullName}"]
+                ]
+              }
+            }
+          ]
+        }
+
+# ==============================================================
+# OUTPUTS
+# ==============================================================
+
+Outputs:
+
+  AlbDnsName:
+    Description: ALB DNS for routing tests
+    Value: !GetAtt ApplicationLoadBalancer.DNSName
+
+  AlbUrl:
+    Description: Application URL
+    Value: !Sub "http://${ApplicationLoadBalancer.DNSName}"
+
+  AlbFullName:
+    Description: ALB CloudWatch dimension
+    Value: !GetAtt ApplicationLoadBalancer.LoadBalancerFullName
+
+  Ec2V1PublicIp:
+    Description: EC2 V1 public IP for security tests
+    Value: !GetAtt Ec2V1.PublicIp
+
+  Ec2V2PublicIp:
+    Description: EC2 V2 public IP for security tests
+    Value: !GetAtt Ec2V2.PublicIp
+
+  AlbSecurityGroupId:
+    Value: !Ref AlbSecurityGroup
+
+  Ec2SecurityGroupId:
+    Value: !Ref Ec2SecurityGroup
+
+  EcsSecurityGroupId:
+    Value: !Ref EcsSecurityGroup
+
+  Ec2V1TargetGroupArn:
+    Value: !Ref Ec2V1TargetGroup
+
+  Ec2V2TargetGroupArn:
+    Value: !Ref Ec2V2TargetGroup
+
+  EcsTargetGroupArn:
+    Value: !Ref EcsTargetGroup
+
+  LambdaTargetGroupArn:
+    Value: !Ref LambdaTargetGroup
+
+  LogsBucketName:
+    Description: S3 bucket for ALB access logs
+    Value: !Ref AlbLogsBucket
+
+  AthenaBucketName:
+    Description: S3 bucket for Athena query results
+    Value: !Ref AthenaResultsBucket
+
+  EcsClusterName:
+    Value: !Ref EcsCluster
+
+  EcsServiceName:
+    Value: !GetAtt EcsService.Name
+
+  LambdaFunctionName:
+    Value: !Ref AlbLambdaFunction
+
+  CloudWatchDashboardName:
+    Value: !Ref AlbDashboard
+
+  CloudWatchAlarmName:
+    Value: !Ref AlbHigh5xxAlarm

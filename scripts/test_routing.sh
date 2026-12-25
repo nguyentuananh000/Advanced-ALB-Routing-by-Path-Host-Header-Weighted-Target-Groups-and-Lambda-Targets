@@ -1,7 +1,7 @@
 
 #!/bin/bash
 
-# Advanced ALB Project - Week 2
+# Advanced ALB Project - Week 3
 # Usage: bash scripts/test_routing.sh <ALB-DNS>
 
 if [ -z "$1" ]; then
@@ -11,13 +11,15 @@ fi
 
 ALB="${1#http://}"
 ALB="http://${ALB%/}"
+
 TOTAL=200
 V1=0
 V2=0
 ERRORS=0
 
-echo "===== ADVANCED ALB - WEEK 2 ====="
+echo "===== ADVANCED ALB - WEEK 3 ====="
 echo "Date: $(date)"
+echo "Region: us-east-1"
 echo "ALB: $ALB"
 
 echo ""
@@ -74,6 +76,21 @@ echo "Total requests: $TOTAL"
 
 printf "EC2 V1: %d (%.1f%%)\n" "$V1" "$(awk -v n="$V1" -v t="$TOTAL" 'BEGIN {print n*100/t}')"
 printf "EC2 V2: %d (%.1f%%)\n" "$V2" "$(awk -v n="$V2" -v t="$TOTAL" 'BEGIN {print n*100/t}')"
-
 echo "Errors: $ERRORS"
-echo "================================"
+
+echo ""
+echo "[8] GENERATE TRAFFIC FOR LOGS & CLOUDWATCH"
+
+for ((i=1; i<=10; i++)); do
+    curl -sS --max-time 5 -o /dev/null "$ALB/"
+    curl -sS --max-time 5 -o /dev/null -H "X-Canary: true" "$ALB/"
+    curl -sS --max-time 5 -o /dev/null -H "Host: ecs.lab.local" "$ALB/"
+    curl -sS --max-time 5 -o /dev/null "$ALB/?backend=lambda"
+    curl -sS --max-time 5 -o /dev/null "$ALB/ecs"
+    curl -sS --max-time 5 -o /dev/null "$ALB/lambda"
+    curl -sS --max-time 5 -o /dev/null "$ALB/unknown-path"
+done
+
+echo "Additional traffic: 70 request attempts"
+echo "Total request attempts: 276"
+echo "===== END OF WEEK 3 TEST ====="
