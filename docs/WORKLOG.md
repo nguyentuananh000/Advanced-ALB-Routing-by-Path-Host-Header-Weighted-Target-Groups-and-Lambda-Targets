@@ -292,29 +292,29 @@ Công việc chốt tuần: đã xác nhận giờ thực tế, kiểm tra sourc
 
 | STT | Công việc | Kết quả thực hiện | Giờ dự kiến | Giờ thực tế |
 | --- | --- | --- | ---: | ---: |
-| 1 | Tích hợp Logging và tạo traffic | Phối hợp với B, kiểm tra luồng request và log S3 trên Full Stack | 2,0 | Chờ xác nhận |
-| 2 | Rà soát bảo mật | Kiểm thử truy cập trực tiếp EC2 V1/V2, ECS và truy cập qua ALB | 1,5 | Chờ xác nhận |
-| 3 | Đóng gói và tích hợp IaC | Xây dựng member-a-stack.yaml, tích hợp cấu hình B vào advanced-alb-full-stack.yaml, triển khai và kiểm thử | 3,0 | Chờ xác nhận |
-| 4 | Kiểm thử và tài liệu | Chạy script Bash trên hai ALB, thu thập minh chứng, kiểm tra và dọn stack thử nghiệm | 1,5 | Chờ xác nhận |
-| | **Tổng cộng** | | **8,0** | **Chờ xác nhận** |
+| 1 | Tích hợp Logging và tạo traffic | Phối hợp với B, kiểm tra luồng request và log S3 trên Full Stack | 2,0 | 2,0 |
+| 2 | Rà soát bảo mật | Kiểm thử truy cập trực tiếp EC2 V1/V2, ECS và truy cập qua ALB | 1,5 | 1,5 |
+| 3 | Đóng gói và tích hợp IaC | Xây dựng member-a-stack.yaml, tích hợp cấu hình B vào advanced-alb-full-stack.yaml, triển khai và kiểm thử | 3,0 | 3,0 |
+| 4 | Kiểm thử và tài liệu | Chạy script Bash trên hai ALB, thu thập minh chứng, kiểm tra và dọn stack thử nghiệm | 2,0 | Chờ xác nhận |
+| | **Tổng cộng** | | **8,0** | **8,5** |
 
 ## 2. Thành viên B — Nguyễn Tuấn Anh (24110074)
 
 | STT | Công việc | Kết quả thực hiện | Giờ dự kiến | Giờ thực tế |
 | --- | --- | --- | ---: | ---: |
-| 1 | S3 Access Logs | Cập nhật bucket policy, kiểm tra log ALB được lưu đúng bucket và prefix | 1,5 | Chờ xác nhận |
-| 2 | Amazon Athena | Tạo database, external table, truy vấn Canary và latency; chuẩn bị SQL thống kê status code và listener priority | 3,0 | Chờ xác nhận |
-| 3 | CloudWatch | Tạo Dashboard, theo dõi metrics và cấu hình 5XX Alarm | 2,5 | Chờ xác nhận |
-| 4 | GitHub và IaC | Cập nhật SQL, policy, minh chứng; xây dựng và triển khai member-b-stack.yaml với 11 tài nguyên, bàn giao cấu hình tích hợp | 1,0 | Chờ xác nhận |
-| | **Tổng cộng** | | **8,0** | **Chờ xác nhận** |
+| 1 | S3 Access Logs | Cập nhật bucket policy, kiểm tra log ALB được lưu đúng bucket và prefix | 1,5 | 1,5 |
+| 2 | Amazon Athena | Tạo database, external table, truy vấn Canary và latency; chuẩn bị SQL thống kê status code và listener priority | 3,0 | 3,5 |
+| 3 | CloudWatch | Tạo Dashboard, theo dõi metrics và cấu hình 5XX Alarm | 2,5 | 2,0 |
+| 4 | GitHub và IaC | Cập nhật SQL, policy, minh chứng; xây dựng và triển khai member-b-stack.yaml với 11 tài nguyên, bàn giao cấu hình tích hợp | 1,0 | 1,0 |
+| | **Tổng cộng** | | **8,0** | **8,0** |
 
 ## 3. Tổng hợp thời gian
 
 | Thành viên | Giờ dự kiến | Giờ thực tế |
 | --- | ---: | ---: |
-| A — Nguyễn Công Thành | 8,0 | Chờ xác nhận |
-| B — Nguyễn Tuấn Anh | 8,0 | Chờ xác nhận |
-| **Tổng cộng** | **16,0** | **Chờ xác nhận** |
+| A — Nguyễn Công Thành | 8,0 | 8,5 |
+| B — Nguyễn Tuấn Anh | 8,0 | 8,0 |
+| **Tổng cộng** | **16,0** | **16,5** |
 
 Giờ dự kiến được giữ theo kế hoạch tuần 3; giờ thực tế cần hai thành viên xác nhận, không suy ra từ thời gian tạo tài nguyên hoặc Git Commit.
 
@@ -473,9 +473,6 @@ Nhóm sử dụng AI để hỗ trợ tham khảo kiến thức, rà soát Secur
 - [x] Xây dựng IaC của hai thành viên và tích hợp Full Stack.
 - [x] Triển khai, kiểm thử và cleanup Full Stack IaC.
 - [x] Thu thập minh chứng tuần 3.
-- [ ] Xác nhận giờ thực tế của hai thành viên.
-- [ ] Commit/push phần cập nhật còn lại và chốt báo cáo tuần 3.
-- [ ] Bổ sung minh chứng truy vấn status code và top URL nếu cần.
 
 **Kết luận:** Các mục tiêu kỹ thuật chính của tuần 3 đã được triển khai và có minh chứng. Các công việc hành chính và minh chứng bổ sung nêu trên cần hoàn tất trước khi chốt báo cáo.
 
