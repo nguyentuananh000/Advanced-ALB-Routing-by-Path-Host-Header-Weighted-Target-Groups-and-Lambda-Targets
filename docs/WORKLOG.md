@@ -295,7 +295,7 @@ Công việc chốt tuần: đã xác nhận giờ thực tế, kiểm tra sourc
 | 1 | Tích hợp Logging và tạo traffic | Phối hợp với B, kiểm tra luồng request và log S3 trên Full Stack | 2,0 | 2,0 |
 | 2 | Rà soát bảo mật | Kiểm thử truy cập trực tiếp EC2 V1/V2, ECS và truy cập qua ALB | 1,5 | 1,5 |
 | 3 | Đóng gói và tích hợp IaC | Xây dựng member-a-stack.yaml, tích hợp cấu hình B vào advanced-alb-full-stack.yaml, triển khai và kiểm thử | 3,0 | 3,0 |
-| 4 | Kiểm thử và tài liệu | Chạy script Bash trên hai ALB, thu thập minh chứng, kiểm tra và dọn stack thử nghiệm | 2,0 | Chờ xác nhận |
+| 4 | Kiểm thử và tài liệu | Chạy script Bash trên hai ALB, thu thập minh chứng, kiểm tra và dọn stack thử nghiệm | 2,0 | 2,0|
 | | **Tổng cộng** | | **8,0** | **8,5** |
 
 ## 2. Thành viên B — Nguyễn Tuấn Anh (24110074)
