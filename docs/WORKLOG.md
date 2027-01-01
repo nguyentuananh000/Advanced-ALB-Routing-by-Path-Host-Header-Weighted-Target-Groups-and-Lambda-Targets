@@ -478,33 +478,506 @@ Nhóm sử dụng AI để hỗ trợ tham khảo kiến thức, rà soát Secur
 
 ---
 
-# WEEKLY WORKLOG — TUẦN 4 (KẾ HOẠCH ĐỀ XUẤT)
+# WEEKLY WORKLOG — TUẦN 4
 
-## 1. Mục tiêu
+**Chủ đề:** Final Testing, System Evaluation, Cost Management, Documentation & Resource Cleanup.
 
-Kiểm thử End-to-End, hoàn thiện Phase 1, đánh giá kết quả, chi phí và chuẩn bị báo cáo/demo.
+**Dự án:** Advanced ALB: Routing by Path/Host/Header, Weighted Target Groups, and Lambda Targets.
 
-## 2. Phân công dự kiến
+**Ngày kiểm thử tổng hợp:** 01/01/2027.
 
-| Thành viên | Công việc | Giờ dự kiến |
-| --- | --- | ---: |
-| A | Kiểm thử End-to-End, routing, Canary và bảo mật | 2,5 |
-| A | Rà soát IaC, khả năng tái triển khai và chi phí | 2,0 |
-| A | Tổng hợp báo cáo, README, Worklog | 2,0 |
-| A | Chuẩn bị demo và cleanup | 1,5 |
-| | **Tổng A** | **8,0** |
-| B | Kiểm thử ECS, Lambda và rà soát log S3 | 2,0 |
-| B | Hoàn thiện truy vấn Athena và phân tích kết quả | 2,5 |
-| B | Rà soát CloudWatch Dashboard, Alarm và giới hạn hệ thống | 2,0 |
-| B | Hoàn thiện minh chứng, báo cáo và phối hợp demo | 1,5 |
-| | **Tổng B** | **8,0** |
+**Môi trường:** AWS Learner Lab — `us-east-1`.
 
-## 3. Sản phẩm dự kiến
+## 1. Thành viên A — Nguyễn Công Thành (24110131)
 
-- Báo cáo tổng kết Phase 1 và kết quả kiểm thử End-to-End.
-- Source code, IaC, SQL và hướng dẫn triển khai lại trên GitHub.
-- Video demo không quá 10 phút.
-- Đánh giá chi phí, hạn chế và hướng phát triển Phase 2–3.
-- Minh chứng cleanup tài nguyên không còn sử dụng.
+**Vai trò:** Trưởng nhóm — Networking, ALB Routing, Security Groups, Full Stack IaC, tích hợp hệ thống, kiểm thử tổng hợp và quản lý GitHub.
 
-**Trạng thái:** Kế hoạch đề xuất, chưa ghi nhận thực hiện.
+| STT | Công việc | Kết quả thực hiện | Giờ dự kiến | Giờ thực tế |
+| --- | --- | --- | ---: | ---: |
+| 1 | Rà soát source code và triển khai lại Full Stack IaC | Kiểm tra cấu hình tích hợp, triển khai CloudFormation Stack đạt CREATE_COMPLETE và xác nhận 19 Outputs | 1,5 | 1,5 |
+| 2 | Final End-to-End Testing | Kiểm thử Default, Host, Header, Query String, Path Routing và Weighted Canary với hai lần gửi 200 request | 1,5 | 2,0 |
+| 3 | Kiểm thử bảo mật mạng | Rà soát Security Group Chaining, kiểm thử chặn HTTP trực tiếp đến EC2 V1/V2 và ECS, xác nhận truy cập qua ALB | 1,0 | 1,0 |
+| 4 | Kiểm thử tích hợp Logging, Analytics và Monitoring | Kiểm tra ECS, Lambda, S3 Access Logs, chạy Athena SQL và xác nhận CloudWatch trên Full Stack | 1,0 | 1,5 |
+| 5 | Đánh giá chi phí và chuẩn bị video trình diễn | Kiểm tra ngân sách Learner Lab, AWS Billing và quay video demo hệ thống | 1,0 | 1,5 |
+| 6 | Final Resource Cleanup | Làm rỗng S3 Buckets, xóa Full Stack, dọn tài nguyên triển khai thủ công và kiểm tra tài nguyên còn sót | 1,0 | 1,5 |
+| 7 | Hoàn thiện tài liệu và minh chứng | Tổng hợp Evidence tuần 4, cập nhật README, Worklog và lý do lựa chọn CloudFormation | 1,0 | 1,0 |
+| | **Tổng cộng** | | **8,0** | **10,0** |
+
+## 2. Thành viên B — Nguyễn Tuấn Anh (24110074)
+
+**Vai trò:** ECS Fargate, AWS Lambda, Amazon S3, Amazon Athena, Amazon CloudWatch, IaC và tài liệu kỹ thuật.
+
+| STT | Công việc | Nội dung và kết quả công việc | Giờ dự kiến | Giờ thực tế |
+| --- | --- | --- | ---: | ---: |
+| 1 | Rà soát ECS Fargate và Lambda | Kiểm tra cấu hình container, Task Definition, Lambda Function và khả năng tích hợp với ALB Target Groups | 1,5 | 2,0 |
+| 2 | Rà soát S3 Access Logs | Kiểm tra Bucket Policy, cấu trúc lưu trữ log, định dạng log và dữ liệu phục vụ Athena | 1,0 | 1,5 |
+| 3 | Hoàn thiện Amazon Athena Analytics | Rà soát SQL phân tích Canary Distribution, AVG/P95 Target Processing Time, HTTP Status Codes và Listener Rules | 2,0 | 2,5 |
+| 4 | Rà soát CloudWatch Monitoring | Kiểm tra Dashboard, các chỉ số giám sát, cấu hình 5XX Alarm và giới hạn của cơ chế monitoring hiện tại | 1,5 | 2,0 |
+| 5 | Rà soát IaC và phối hợp tích hợp | Kiểm tra template Member B, cấu hình Full Stack, các thành phần Compute, Logging và Monitoring | 0,5 | 1,0 |
+| 6 | Quản lý chi phí và cleanup tài khoản riêng | Rà soát tài nguyên thuộc phạm vi triển khai của thành viên B và chuẩn bị minh chứng quản lý chi phí, cleanup | 0,5 | 1,0 |
+| 7 | Tổng hợp source code và minh chứng | Cập nhật tài liệu kỹ thuật, ảnh minh chứng, phối hợp hoàn thiện nội dung demo và báo cáo tổng kết | 1,0 | 2,0 |
+| | **Tổng cộng** | | **8,0** | **12,0** |
+
+## 3. Tổng hợp thời gian
+
+| Thành viên | Giờ dự kiến | Giờ thực tế | Tỷ lệ so với kế hoạch |
+| --- | ---: | ---: | ---: |
+| A — Nguyễn Công Thành | 8,0 | 10,0 | 125% |
+| B — Nguyễn Tuấn Anh | 8,0 | 12,0 | 150% |
+| **Tổng cộng** | **16,0** | **22,0** | **137,5%** |
+
+Tổng thời gian thực hiện tuần 4 là 22 giờ công, tăng 6 giờ so với kế hoạch ban đầu. Thời gian bổ sung tập trung vào kiểm thử tích hợp, phân tích kết quả, thu thập minh chứng, chuẩn bị video và dọn dẹp tài nguyên.
+
+Thời lượng theo từng hạng mục được phân bổ ước tính từ tổng giờ thực hiện của mỗi thành viên.
+
+### 3.1. Tổng hợp thời gian toàn bộ Phase 1
+
+| Tuần | Thành viên A | Thành viên B | Tổng giờ công |
+| --- | ---: | ---: | ---: |
+| Tuần 1 — Foundation | 9,0 | 10,0 | 19,0 |
+| Tuần 2 — Core Features | 8,0 | 8,0 | 16,0 |
+| Tuần 3 — Logging, Monitoring & IaC | 8,5 | 8,0 | 16,5 |
+| Tuần 4 — Final Testing & Reporting | 10,0 | 12,0 | 22,0 |
+| **Tổng cộng** | **35,5** | **38,0** | **73,5** |
+
+## 4. Final Infrastructure as Code Deployment
+
+Nhóm sử dụng template `infra/iac/advanced-alb-full-stack.yaml` để triển khai lại toàn bộ hạ tầng ứng dụng trên AWS Learner Lab.
+
+### 4.1. Cấu hình triển khai
+
+| Thông số | Giá trị |
+| --- | --- |
+| Stack Name | `advanced-alb-full-stack` |
+| Stack Prefix | `iac-full` |
+| AWS Region | `us-east-1` |
+| VPC | Default VPC |
+| Availability Zones | `us-east-1a`, `us-east-1b` |
+| EC2 Instance Type | `t3.micro` |
+| Operating System | Amazon Linux 2023 |
+| ECS Desired Count | 1 |
+| IAM | LabRole, LabInstanceProfile |
+| CloudFormation Status | CREATE_COMPLETE |
+| Outputs | 19 |
+
+### 4.2. Kết quả triển khai
+
+- Tạo thành công Application Load Balancer và bốn Target Groups.
+- Triển khai EC2 V1/V2, ECS Fargate và Lambda Function.
+- Thiết lập đầy đủ Listener Rules và Weighted Target Groups.
+- Cấu hình Security Group Chaining.
+- Tạo S3 Buckets phục vụ Access Logs và Athena.
+- Tạo CloudWatch Dashboard và Alarm.
+- Cung cấp Outputs phục vụ kiểm thử và xác minh tài nguyên.
+
+Kết quả triển khai xác nhận khả năng tái sử dụng CloudFormation template và tái tạo môi trường ứng dụng sau khi các stack thử nghiệm trước đó đã được dọn dẹp.
+
+Minh chứng:
+
+- [CloudFormation CREATE_COMPLETE](evidence/week4/02a-iac-create-complete.png).
+- [CloudFormation Outputs](evidence/week4/02b-iac-outputs.png).
+
+### 4.3. Lý do lựa chọn CloudFormation thay vì Terraform
+
+Trong quá trình hoàn thiện Phase 1, nhóm rà soát hai giải pháp Infrastructure as Code là AWS CloudFormation và Terraform.
+
+| Tiêu chí | AWS CloudFormation | Terraform |
+| --- | --- | --- |
+| Phạm vi hỗ trợ | AWS | Đa nền tảng cloud |
+| Ngôn ngữ cấu hình | YAML/JSON | HCL |
+| Môi trường thực thi | AWS Management Console, CLI | Terraform CLI hoặc nền tảng thực thi Terraform |
+| Quản lý trạng thái | AWS quản lý thông qua Stack | Quản lý Terraform State |
+| Quản lý vòng đời | Create, Update, Delete Stack | Plan, Apply, Destroy |
+| Phù hợp với dự án | Cao | Có thể sử dụng nhưng không cần thiết |
+
+Nhóm lựa chọn CloudFormation vì dự án chỉ triển khai trên AWS Learner Lab. Công cụ này tích hợp trực tiếp với các dịch vụ AWS, tận dụng IAM Role có sẵn, không yêu cầu cài đặt Terraform CLI hoặc quản lý State File riêng.
+
+CloudFormation đáp ứng đầy đủ yêu cầu về tự động hóa hạ tầng, khả năng tái triển khai, quản lý tài nguyên theo Stack và cleanup sau kiểm thử.
+
+Terraform có lợi thế đối với hệ thống đa cloud và các dự án cần khả năng tích hợp nhiều nhà cung cấp. Tuy nhiên, trong phạm vi Phase 1, CloudFormation giúp giảm độ phức tạp và phù hợp hơn với môi trường thực hành.
+
+Nhóm giữ nguyên phương án CloudFormation đã triển khai, không chuyển đổi hoặc xây dựng lại hạ tầng bằng Terraform.
+
+## 5. Final End-to-End Testing
+
+### 5.1. Kiểm thử Routing
+
+| STT | Test Case | Backend mong đợi | Kết quả |
+| --- | --- | --- | --- |
+| 1 | Default Routing | EC2 V1 | PASS |
+| 2 | Header-based Routing | EC2 V2 | PASS |
+| 3 | Host-based Routing | ECS Fargate | PASS |
+| 4 | Query String Routing | AWS Lambda | PASS |
+| 5 | Path Routing `/ecs` | ECS Fargate | PASS |
+| 6 | Path Routing `/lambda` | AWS Lambda | PASS |
+
+Các Listener Rules hoạt động đúng theo thứ tự Priority đã cấu hình. Toàn bộ sáu trường hợp định tuyến trả về backend mong đợi.
+
+Minh chứng: [Final Routing Test](evidence/week4/01a-routing-test.png).
+
+### 5.2. Weighted Canary Deployment
+
+Nhóm thực hiện hai lần kiểm thử độc lập, mỗi lần gửi 200 request đến endpoint `/app`.
+
+| Lần kiểm thử | Tổng request | EC2 V1 | EC2 V2 | Lỗi |
+| --- | ---: | ---: | ---: | ---: |
+| Final Test 1 | 200 | 187 (93,5%) | 13 (6,5%) | 0 |
+| Final Test 2 | 200 | 177 (88,5%) | 23 (11,5%) | 0 |
+| **Tổng cộng** | **400** | **364 (91%)** | **36 (9%)** | **0** |
+
+Kết quả tổng hợp đạt tỷ lệ 91% / 9%, gần với trọng số 90% / 10% được cấu hình trên Application Load Balancer.
+
+Sự chênh lệch giữa các lần kiểm thử phù hợp với tính ngẫu nhiên của cơ chế phân phối theo trọng số và số lượng request hữu hạn.
+
+Minh chứng: [Weighted Canary Test](evidence/week4/01b-canary-200-requests.png).
+
+### 5.3. Security Group Chaining
+
+| Backend | Truy cập trực tiếp Public IP | Truy cập qua ALB | Kết quả |
+| --- | --- | --- | --- |
+| EC2 V1 | Timeout / HTTP 000 | HTTP 200 | PASS |
+| EC2 V2 | Timeout / HTTP 000 | HTTP 200 | PASS |
+| ECS Fargate | Timeout / HTTP 000 | HTTP 200 | PASS |
+
+Security Groups của EC2 và ECS giới hạn HTTP inbound từ Security Group của ALB.
+
+Kết quả kiểm thử xác nhận các kết nối HTTP trực tiếp từ máy kiểm thử bị chặn, trong khi luồng truy cập thông qua ALB hoạt động bình thường.
+
+Minh chứng:
+
+- [Security Group Chaining](evidence/week4/01c-security-group-chaining.png).
+- [Direct Access Blocked](evidence/week4/01d-direct-access-blocked.png).
+
+### 5.4. Tổng hợp kết quả kiểm thử
+
+| Chỉ số | Kết quả |
+| --- | ---: |
+| PASS | 11 |
+| FAIL | 0 |
+| SKIP | 0 |
+
+Lần kiểm thử tổng hợp có đầy đủ thông tin Public IP của backend đã hoàn thành 11 trường hợp kiểm thử, không ghi nhận FAIL hoặc SKIP.
+
+## 6. Final Compute & Logging Verification
+
+### 6.1. ECS Fargate
+
+- ECS Service hoạt động với Desired Count = 1.
+- Running Task = 1.
+- Target Group ECS đạt trạng thái Healthy.
+- Host-based Routing và Path-based Routing trả về đúng ứng dụng ECS.
+
+Minh chứng: [ECS Healthy](evidence/week4/03a-ecs-healthy.png).
+
+### 6.2. AWS Lambda
+
+- Lambda Function hoạt động thông qua Lambda Target Group.
+- Endpoint `/lambda` trả về HTTP 200.
+- Query String `backend=lambda` trả về HTTP 200.
+- Response JSON phù hợp với định dạng Application Load Balancer.
+
+Minh chứng: [Lambda Routing](evidence/week4/03b-lambda-routing.png).
+
+### 6.3. Amazon S3 Access Logs
+
+- Bucket log của Full Stack: `iac-full-logs-566520405475`.
+- Log được lưu dưới prefix `AWSLogs/566520405475/elasticloadbalancing/us-east-1/`.
+- Các file log sử dụng định dạng `.log.gz`.
+- Dữ liệu được sử dụng để phân tích request, Target Groups và HTTP Status Codes bằng Athena.
+
+Minh chứng: [S3 Access Logs](evidence/week4/03c-s3-access-logs.png).
+
+## 7. Amazon Athena — Final Analytics
+
+Nhóm sử dụng Database `alb_analytics` và External Table `alb_logs` để phân tích ALB Access Logs của Full Stack IaC.
+
+Table được cập nhật vị trí dữ liệu từ bucket triển khai thủ công sang bucket của Full Stack nhằm bảo đảm kết quả phân tích thuộc đúng môi trường kiểm thử tuần 4.
+
+Tổng số bản ghi được phân tích: **556 requests**.
+
+### 7.1. Canary Distribution
+
+Truy vấn sử dụng endpoint `/app` và Listener Rule Priority = 60 để xác định các request thuộc Weighted Canary.
+
+| Target Group | Số request | Tỷ lệ thực tế |
+| --- | ---: | ---: |
+| EC2 V1 | 364 | 91% |
+| EC2 V2 | 36 | 9% |
+| **Tổng cộng** | **400** | **100%** |
+
+Kết quả Athena phù hợp với số liệu tổng hợp từ hai lần kiểm thử Canary bằng script.
+
+Minh chứng: [Athena Canary Distribution](evidence/week4/04a-athena-canary-distribution.png).
+
+### 7.2. AVG và P95 Target Processing Time
+
+| Backend | Requests | AVG (ms) | P95 (ms) |
+| --- | ---: | ---: | ---: |
+| EC2 V1 | 408 | 1,15 | 1,00 |
+| EC2 V2 | 58 | 0,81 | 2,00 |
+| ECS Fargate | 44 | 1,18 | 1,00 |
+| AWS Lambda | 46 | 29,98 | 50,00 |
+| **Tổng cộng** | **556** | — | — |
+
+Kết quả ghi nhận thời gian xử lý trung bình thấp đối với EC2 và ECS trong mẫu kiểm thử. Lambda có AVG và P95 cao hơn các backend còn lại.
+
+Các số liệu phản ánh Target Processing Time từ ALB Access Logs, không phải thời gian phản hồi end-to-end. Kích thước mẫu còn giới hạn nên chưa đủ cơ sở để kết luận hiệu năng trong môi trường production.
+
+Minh chứng: [Athena AVG/P95 Latency](evidence/week4/04b-athena-latency-avg-p95.png).
+
+### 7.3. HTTP Status Codes
+
+| HTTP Status | Số request | Tỷ lệ |
+| --- | ---: | ---: |
+| HTTP 200 | 536 | 96,4% |
+| HTTP 404 | 20 | 3,6% |
+| HTTP 5XX | 0 | 0% |
+| **Tổng cộng** | **556** | **100%** |
+
+Không ghi nhận HTTP 5XX trong tập log được phân tích. Các phản hồi HTTP 404 được ghi nhận riêng, không đồng nhất với lỗi server hoặc lỗi phân phối Canary.
+
+Minh chứng: [Athena HTTP Status](evidence/week4/04c-athena-http-status.png).
+
+## 8. Amazon CloudWatch — Final Monitoring
+
+Nhóm kiểm tra Dashboard `iac-full-dashboard` để theo dõi trạng thái và hoạt động của hệ thống.
+
+| Metric | Mục đích |
+| --- | --- |
+| RequestCount | Theo dõi lưu lượng request |
+| TargetResponseTime | Theo dõi thời gian phản hồi của target |
+| HealthyHostCount | Theo dõi số lượng target Healthy |
+| HTTPCode_ELB_5XX_Count | Theo dõi lỗi 5XX từ Load Balancer |
+
+CloudWatch Alarm `iac-full-high-5xx-alarm` được cấu hình với điều kiện:
+
+- Metric: `HTTPCode_ELB_5XX_Count`.
+- Threshold: lớn hơn hoặc bằng 5.
+- Period: 1 phút.
+- Evaluation Periods: 1.
+- Trạng thái tại thời điểm kiểm tra: OK.
+
+Trạng thái OK xác nhận Alarm không ở trạng thái cảnh báo tại thời điểm quan sát. Nhóm chưa thực hiện kiểm thử kích hoạt Alarm bằng lỗi thực tế hoặc tích hợp cơ chế tự động rollback.
+
+Minh chứng:
+
+- [CloudWatch Dashboard](evidence/week4/05a-cloudwatch-dashboard.png).
+- [CloudWatch Alarm](evidence/week4/05b-cloudwatch-alarm.png).
+
+## 9. Cost Management & System Evaluation
+
+### 9.1. Đánh giá ngân sách AWS
+
+| Chỉ số | Giá trị |
+| --- | ---: |
+| AWS Learner Lab Budget | 50 USD |
+| Budget Used | Khoảng 16,70 USD |
+| Remaining Budget | Khoảng 33,30 USD |
+| Budget Utilization | 33,4% |
+| Billing tháng 12/2026 | 16,72 USD |
+
+Số liệu được ghi nhận trước khi thực hiện Final Cleanup ngày 01/01/2027.
+
+Chi phí quan sát là chi phí cấp tài khoản Learner Lab, không phải số liệu được phân bổ riêng cho dự án Advanced ALB. Dữ liệu Billing có thể được cập nhật trễ so với thời điểm sử dụng tài nguyên.
+
+### 9.2. Biện pháp kiểm soát chi phí
+
+- Sử dụng EC2 t3.micro phù hợp với môi trường thực hành.
+- Sử dụng ECS Fargate với cấu hình 0,25 vCPU và 0,5 GB RAM.
+- Duy trì số lượng ECS Tasks tối thiểu phục vụ kiểm thử.
+- Sử dụng một ALB cho nhiều backend.
+- Sử dụng Lambda theo nhu cầu thực thi.
+- Kiểm tra ngân sách Learner Lab và AWS Billing.
+- Dọn dẹp các tài nguyên không còn sử dụng sau khi hoàn tất demo.
+
+Minh chứng: [Main Account Cost](evidence/week4/02c-main-account-cost.png).
+
+## 10. Video Demonstration
+
+Nhóm thực hiện video trình diễn hệ thống Advanced ALB trước khi dọn dẹp tài nguyên AWS.
+
+Video được sử dụng để trình bày kết quả triển khai và kiểm thử Phase 1, kết thúc tại phần kiểm tra chi phí AWS Billing.
+
+**Video:** [Advanced ALB — Phase 1 Final Demonstration](https://drive.google.com/file/d/1QbXdCLhODUNx944UnEQo1C_8y5Fp5FFR/view?usp=sharing).
+
+Bằng chứng dọn dẹp tài nguyên được cung cấp riêng dưới dạng ảnh chụp màn hình AWS Management Console.
+
+## 11. Final Resource Cleanup
+
+### 11.1. Cleanup Full Stack IaC
+
+Sau khi hoàn thành kiểm thử và lưu minh chứng, nhóm thực hiện:
+
+1. Kiểm tra cấu hình ALB Access Logs.
+2. Xác nhận bucket Athena đã trống.
+3. Làm rỗng bucket lưu ALB Access Logs.
+4. Xóa CloudFormation Stack `advanced-alb-full-stack`.
+5. Xác nhận trạng thái `DELETE_COMPLETE`.
+6. Kiểm tra tài nguyên còn sót lại sau khi xóa Stack.
+
+Trong quá trình làm rỗng bucket log của Full Stack, AWS ghi nhận xóa thành công 8 objects với tổng dung lượng khoảng 47,7 KB và không có object xóa thất bại.
+
+Minh chứng: [CloudFormation DELETE_COMPLETE](evidence/week4/06a-stack-delete-complete.png).
+
+### 11.2. Cleanup tài khoản AWS chính — Thành viên A
+
+Ngoài các tài nguyên được quản lý bởi CloudFormation, nhóm tiếp tục dọn dẹp những tài nguyên đã được triển khai thủ công từ các tuần trước.
+
+| STT | Tài nguyên | Kết quả xác nhận |
+| --- | --- | --- |
+| 1 | CloudFormation Stack | DELETE_COMPLETE |
+| 2 | Application Load Balancer | Không còn Load Balancer |
+| 3 | ECS Service | Đã giảm Desired Count về 0 và xóa Service |
+| 4 | ECS Cluster | Đã xóa, không còn Cluster |
+| 5 | EC2 Instances | 4/4 Instances Terminated |
+| 6 | EBS Volumes | Không còn Volume |
+| 7 | Elastic IPs | Không còn Elastic IP |
+| 8 | Target Groups | Đã xóa 4 Target Groups thủ công |
+| 9 | Lambda Function | Đã xóa advanced-alb-lambda |
+| 10 | Amazon S3 | Không còn 4 Bucket thuộc dự án |
+| 11 | AWS Glue / Athena | Đã xóa alb_logs và alb_analytics |
+| 12 | CloudWatch Alarm | Đã xóa alb-high-5xx-alarm |
+| 13 | Security Groups | Đã xóa ecs-sg, ec2-sg và alb-sg |
+
+Nhóm giữ nguyên các tài nguyên mặc định của AWS Academy, bao gồm Default Security Group, tài nguyên quản lý IAM, Lambda Functions hệ thống và S3 Bucket phục vụ CloudFormation Templates.
+
+Minh chứng: [Main Account Cleanup](evidence/week4/06b-main-account-cleanup.png).
+
+### 11.3. Cleanup tài khoản thành viên B
+
+Phạm vi rà soát bao gồm ECS Fargate, Lambda, S3, Athena, CloudWatch và các tài nguyên IaC thuộc phần triển khai của thành viên B.
+
+Minh chứng quản lý chi phí và cleanup của thành viên B được quản lý riêng trong thư mục Evidence tuần 4. Kết quả xác nhận cuối cùng của tài khoản này được đối chiếu độc lập với tài khoản AWS tích hợp chính.
+
+### 11.4. Nguyên tắc dọn dẹp
+
+- Chỉ xóa tài nguyên thuộc phạm vi dự án Advanced ALB.
+- Lưu source code, template IaC, SQL, script và ảnh minh chứng trước khi xóa.
+- Không xóa tài nguyên quản lý mặc định của AWS Academy Learner Lab.
+- Kiểm tra các tài nguyên có khả năng phát sinh chi phí sau khi dừng hoặc xóa Compute Services.
+- Giữ khả năng tái triển khai thông qua CloudFormation template.
+
+## 12. Vấn đề phát sinh và cách xử lý
+
+| Vấn đề | Cách xử lý | Kết quả |
+| --- | --- | --- |
+| Athena external table trỏ đến bucket của môi trường cũ | Cập nhật vị trí dữ liệu sang bucket Full Stack IaC | Phân tích đúng 556 bản ghi của môi trường kiểm thử |
+| Tỷ lệ Canary khác nhau giữa các lần chạy | Thực hiện hai lần kiểm thử độc lập và tổng hợp bằng Athena | Kết quả tổng hợp 91% / 9% |
+| S3 Bucket không thể xóa khi còn objects | Sao lưu minh chứng, Empty Bucket trước khi Delete | Đã xóa các Bucket thuộc dự án |
+| ECS Service không thể xóa khi Desired Count lớn hơn 0 | Cập nhật Desired Count về 0, chờ Task dừng và xóa Service | ECS Service và Cluster được xóa |
+| Security Groups có quan hệ phụ thuộc | Gỡ các rule tham chiếu giữa ALB, EC2 và ECS Security Groups | Xóa thành công 3 Security Groups |
+| Learner Lab từ chối quyền truy cập trong quá trình kiểm tra EBS | Khởi động lại phiên Lab và mở lại AWS Management Console | Xác nhận không còn EBS Volume |
+| Bucket kết quả Athena đã bị xóa | Sử dụng AWS Glue Data Catalog để xóa metadata | Xóa Table alb_logs và Database alb_analytics |
+
+## 13. Source Code, GitHub và minh chứng
+
+| Thành viên | File / Thư mục | Nội dung |
+| --- | --- | --- |
+| A | `scripts/test_routing.sh` | Final Routing, Canary và Security Testing |
+| A | `infra/iac/member-a-stack.yaml` | IaC phần Networking và EC2 |
+| B | `apps/` | Source code ECS Fargate và Lambda |
+| B | `athena/queries.sql` | SQL phân tích ALB Access Logs |
+| B | `infra/iac/member-b-stack.yaml` | IaC phần Compute, Logging và Monitoring |
+| A và B | `infra/iac/advanced-alb-full-stack.yaml` | Full Stack IaC |
+| A và B | `README.md` | Tài liệu kiến trúc, triển khai và kết quả dự án |
+| A và B | `docs/WORKLOG.md` | Nhật ký công việc tuần 1–4 |
+| A và B | `docs/evidence/week4/` | Minh chứng kiểm thử, chi phí và cleanup |
+| A và B | Google Drive | Video trình diễn Phase 1 |
+
+Repository: https://github.com/nguyentuananh000/Advanced-ALB-Routing-by-Path-Host-Header-Weighted-Target-Groups-and-Lambda-Targets
+
+## 14. Danh sách minh chứng tuần 4
+
+| STT | Tên file | Nội dung |
+| --- | --- | --- |
+| 1 | `01a-routing-test.png` | Final Routing Test |
+| 2 | `01b-canary-200-requests.png` | Weighted Canary Testing |
+| 3 | `01c-security-group-chaining.png` | Security Group Chaining |
+| 4 | `01d-direct-access-blocked.png` | Chặn truy cập HTTP trực tiếp |
+| 5 | `02a-iac-create-complete.png` | CloudFormation CREATE_COMPLETE |
+| 6 | `02b-iac-outputs.png` | CloudFormation Outputs |
+| 7 | `02c-main-account-cost.png` | AWS Learner Lab Budget |
+| 8 | `03a-ecs-healthy.png` | ECS Target Health |
+| 9 | `03b-lambda-routing.png` | Lambda Routing |
+| 10 | `03c-s3-access-logs.png` | ALB Access Logs |
+| 11 | `04a-athena-canary-distribution.png` | Athena Canary Distribution |
+| 12 | `04b-athena-latency-avg-p95.png` | Athena AVG/P95 Latency |
+| 13 | `04c-athena-http-status.png` | Athena HTTP Status Codes |
+| 14 | `05a-cloudwatch-dashboard.png` | CloudWatch Dashboard |
+| 15 | `05b-cloudwatch-alarm.png` | CloudWatch Alarm |
+| 16 | `06a-stack-delete-complete.png` | CloudFormation DELETE_COMPLETE |
+| 17 | `06b-main-account-cleanup.png` | Main Account Cleanup |
+| 18 | `06c-member-b-cleanup.png` | Member B Cleanup — minh chứng đối chiếu riêng |
+
+Thư mục lưu trữ: [Week 4 Evidence](evidence/week4/).
+
+## 15. Đánh giá kết quả Phase 1
+
+### 15.1. Kết quả đạt được
+
+- Hoàn thành kiến trúc Advanced ALB tích hợp EC2 V1/V2, ECS Fargate và AWS Lambda.
+- Triển khai đầy đủ các cơ chế định tuyến Layer 7.
+- Kiểm thử tổng hợp đạt 11 PASS, 0 FAIL và 0 SKIP.
+- Weighted Canary đạt tỷ lệ tổng hợp 91% / 9% trên 400 request.
+- Xác nhận cơ chế Security Group Chaining.
+- Phân tích thành công 556 bản ghi ALB Access Logs bằng Athena.
+- Không ghi nhận HTTP 5XX trong mẫu log được phân tích.
+- Triển khai CloudWatch Dashboard và Alarm.
+- Kiểm chứng khả năng tái triển khai bằng CloudFormation.
+- Hoàn thành video trình diễn và dọn dẹp các tài nguyên chính trên tài khoản tích hợp.
+
+### 15.2. Hạn chế
+
+- Chưa triển khai HTTPS và chứng chỉ TLS.
+- Chưa sử dụng domain thực tế cho Host-based Routing.
+- Chưa thực hiện kiểm thử tải lớn trong môi trường production.
+- Chưa xây dựng cơ chế tự động điều chỉnh Canary Weight.
+- Chưa tích hợp Auto-Rollback dựa trên CloudWatch Alarm.
+- Môi trường Learner Lab có giới hạn về IAM, ngân sách và thời gian sử dụng.
+
+### 15.3. Hướng phát triển
+
+- Tự động hóa Canary Deployment và Rollback.
+- Tích hợp CloudWatch, EventBridge và Lambda để điều chỉnh trọng số Target Groups.
+- Mở rộng A/B Testing và phân tích thống kê.
+- Triển khai HTTPS với AWS Certificate Manager.
+- Tích hợp CI/CD để tự động hóa triển khai ứng dụng và hạ tầng.
+- Mở rộng kiểm thử hiệu năng, khả năng chịu tải và tính sẵn sàng.
+
+## 16. Ghi nhận sử dụng AI
+
+Trong tuần 4, nhóm sử dụng ChatGPT và các công cụ AI để hỗ trợ:
+
+- Rà soát source code và CloudFormation templates.
+- Phân tích cấu hình Listener Rules và Security Groups.
+- Hướng dẫn kiểm thử End-to-End.
+- Hỗ trợ xây dựng và kiểm tra Athena SQL.
+- Giải thích các chỉ số CloudWatch và kết quả phân tích log.
+- So sánh CloudFormation với Terraform.
+- Hỗ trợ xử lý lỗi trong quá trình cleanup.
+- Chuẩn hóa nội dung README, Worklog và tài liệu tổng kết.
+
+Các thao tác triển khai, kiểm thử, quay video, thu thập minh chứng và dọn dẹp tài nguyên AWS được thực hiện trực tiếp bởi các thành viên. Kết quả kỹ thuật được ghi nhận dựa trên dữ liệu thực tế từ AWS Management Console và công cụ kiểm thử.
+
+## 17. Trạng thái tuần 4
+
+- [x] Final Full Stack IaC Deployment.
+- [x] End-to-End Routing Testing.
+- [x] Weighted Canary Testing.
+- [x] Security Group Chaining Verification.
+- [x] ECS Fargate và Lambda Verification.
+- [x] S3 Access Logs Verification.
+- [x] Athena Final Analytics.
+- [x] CloudWatch Final Monitoring.
+- [x] AWS Cost Evaluation.
+- [x] Bổ sung lý do lựa chọn CloudFormation thay vì Terraform.
+- [x] Video trình diễn hệ thống.
+- [x] CloudFormation Full Stack Cleanup.
+- [x] Cleanup các tài nguyên chính trên tài khoản tích hợp.
+- [x] Cập nhật README và Worklog tuần 4.
+- [x] Đối chiếu minh chứng cleanup cuối cùng của thành viên B.
+- [x] Hoàn tất báo cáo tổng kết và rà soát hồ sơ nộp.
+
+**Kết luận:** Nhóm đã hoàn thành các mục tiêu kỹ thuật chính của Phase 1. Hệ thống Advanced ALB được triển khai, tích hợp, kiểm thử và đánh giá trên AWS Learner Lab. Kết quả thực nghiệm xác nhận khả năng định tuyến nhiều backend, phân phối Weighted Canary, bảo mật mạng, Logging, Monitoring và tái triển khai bằng Infrastructure as Code.
+
+Tổng thời gian thực hiện của hai thành viên trong bốn tuần là **73,5 giờ công**. Source code, tài liệu kỹ thuật, video trình diễn và ảnh minh chứng được sử dụng làm cơ sở hoàn thiện báo cáo tổng kết dự án.
