@@ -1,51 +1,171 @@
-# Tuần 4 — Phân tích Athena, Rà soát CloudWatch & Giới hạn hệ thống
+# Tuần 4 — Phân tích Athena, CloudWatch & Giới hạn hệ thống
 
 **Dự án:** Advanced ALB: Layer 7 Routing, Weighted Canary & Lambda Targets  
-**Phụ trách:** Thành viên B — Nguyễn Tuấn Anh (24110074)  
-**Tài khoản Chính:** `5665-2040-5475` (`us-east-1`) | **Tài khoản nháp B:** `0522-7584-4369` (đã dọn sạch, chi phí tháng: `$0.01`)
+**Phụ trách chính:** Nguyễn Tuấn Anh (24110074)  
+**Region:** us-east-1
 
 ---
 
-## 1. Phân tích kết quả truy vấn Amazon Athena (`alb_analytics.alb_logs`)
+## 1. Phân tích kết quả Amazon Athena
 
-Dữ liệu được truy vấn trực tiếp trên các file nén `.log.gz` lưu tại `s3://advanced-alb-logs-566520405475/AWSLogs/566520405475/elasticloadbalancing/us-east-1/` thông qua `RegexSerDe` (có nhóm không bắt `(?: .*)?` ở cuối để tương thích các trường mở rộng mới của AWS ALB Access Logs).
+Dữ liệu ALB Access Logs được lưu dưới dạng file `.log.gz` trên Amazon S3 và truy vấn bằng Amazon Athena thông qua RegexSerDe.
 
-### 1.1. Phân phối lưu lượng Canary 90/10 (Query 1)
-- Kết quả thống kê từ log thật trên đường dẫn `/app` đạt tỷ lệ xấp xỉ **91% (`tg-ec2-v1`) / 9% (`tg-ec2-v2`)**, khớp sát với cấu hình Weighted Target Group **90/10** và tương đồng với kết quả kiểm thử đầu cuối qua script (`87.5% / 12.5%`).
+### 1.1. Phân phối lưu lượng Canary 90/10
 
-### 1.2. So sánh độ trễ xử lý giữa 3 nền tảng Compute (Query 2)
-- Truy vấn `AVG(target_processing_time)` và `approx_percentile(target_processing_time, 0.95)` cho phép so sánh trực tiếp độ trễ xử lý giữa **EC2 (`instance`)**, **ECS Fargate (`ip`)** và **AWS Lambda (`lambda`)**:
-  - **EC2 & ECS Fargate:** Độ trễ ổn định, thấp do container/web server luôn thường trực (warm).
-  - **AWS Lambda:** Có thể xuất hiện độ trễ cao hơn ở các request đầu tiên (cold start) và thấp ổn định ở các request kế tiếp (warm invocation).
+Weighted Target Groups được cấu hình với tỷ lệ:
 
-### 1.3. Phân bố mã trạng thái HTTP (Query 3 — `Data scanned: 1007.03 KB`, `04-athena-final-analysis.png`)
-| `elb_status_code` | `target_status_code` | Số lượng request | Giải thích kỹ thuật |
-| :---: | :---: | ---: | :--- |
-| **404** | `404` | **5,148** | Lưu lượng rà quét tự động (bot/scanner) từ Internet gọi vào DNS công khai của ALB và bị chặn đúng thiết kế bởi Default Rule trả `404` + các request test `/unknown`. |
-| **503** | `-` | **2,769** | Phát sinh trong khoảng thời gian ALB đang mở nhưng backend EC2/ECS đang khởi động hoặc đã tắt (`0 healthy targets`). |
-| **200** | `200` | **548** | Các request kiểm thử hợp lệ đi qua đủ 6 Listener Rules (Host, Header, Query, Path và Canary `/app`). |
-| **400** | `-` | **201** | Request sai định dạng HTTP từ lưu lượng quét tự động bên ngoài. |
-| **502** | `-` | **61** | Lỗi kết nối/khởi tạo ngắn hạn tới backend trong quá trình triển khai/cấu hình. |
-| **460 / 501 / 504** | `-` / `501` | **4** | Client đóng kết nối sớm (`460`), method không hỗ trợ (`501`) và timeout (`504`) ở mức rất nhỏ. |
+- EC2 V1: 90%.
+- EC2 V2: 10%.
 
-> **Nhận xét:** Phân tích log thật bằng Athena giúp tách bạch rõ traffic kiểm thử hợp lệ (`200 OK`) với nhiễu từ Internet (`404`/`400`) và các lỗi `503` xảy ra lúc dừng backend giữa các phiên Lab.
+Kết quả kiểm thử tuần 2 với 200 request:
+
+- EC2 V1: 175 request (87.5%).
+- EC2 V2: 25 request (12.5%).
+
+Kết quả kiểm thử Full Stack IaC tuần 3:
+
+- EC2 V1: 178 request (89%).
+- EC2 V2: 22 request (11%).
+- Errors: 0.
+
+Kết quả phân tích Athena trước đó ghi nhận tỷ lệ xấp xỉ 91/9.
+
+Các kết quả trên phù hợp với cơ chế phân phối theo trọng số. Tỷ lệ thực tế không nhất thiết bằng chính xác 90/10 do số lượng request hữu hạn.
+
+Kết quả kiểm thử và truy vấn mới của tuần 4 sẽ được bổ sung sau khi tái triển khai hệ thống.
+
+### 1.2. Phân tích độ trễ
+
+Sử dụng các hàm:
+
+- AVG(target_processing_time).
+- approx_percentile(target_processing_time, 0.95).
+
+Các truy vấn cho phép so sánh thời gian xử lý của EC2, ECS Fargate và AWS Lambda theo đơn vị milliseconds.
+
+EC2 và ECS thường có ứng dụng chạy thường trực. Lambda có thể phát sinh độ trễ cold start ở một số lần gọi.
+
+Cần dựa trên số liệu thực nghiệm để kết luận về hiệu năng của từng backend.
+
+### 1.3. Phân bố mã trạng thái HTTP
+
+Kết quả truy vấn được ghi nhận trong ảnh `04-athena-final-analysis.png`:
+
+| ELB Status | Target Status | Requests | Ý nghĩa |
+|---|---|---:|---|
+| 404 | 404 | 5148 | Backend không tìm thấy tài nguyên được yêu cầu |
+| 503 | - | 2769 | ALB không thể phục vụ request, có thể do thiếu target khả dụng |
+| 200 | 200 | 548 | Request được xử lý thành công |
+| 400 | - | 201 | Request không hợp lệ |
+| 502 | - | 61 | Lỗi phản hồi hoặc kết nối với backend |
+| 460/501/504 | -/501 | 4 | Các lỗi kết nối, phương thức hoặc timeout |
+
+Default Listener Rule của Full Stack CloudFormation chuyển request về EC2 V1, không phải Fixed Response 404.
+
+Mã 404 có thể được trả về bởi backend khi đường dẫn không tồn tại. Không thể khẳng định toàn bộ request 404 là bot hoặc scanner nếu chưa phân tích thêm client IP, User-Agent và URL.
+
+Các nguyên nhân cụ thể của lỗi 5XX cần được đối chiếu với thời gian triển khai, trạng thái target và Access Logs.
 
 ---
 
-## 2. Rà soát CloudWatch Monitoring & Bảo mật Logging
+## 2. CloudWatch Monitoring và S3 Logging
 
-- **S3 Access Logs:** Hai bucket `advanced-alb-logs-566520405475` và `advanced-alb-athena-566520405475` đều bật **`Block all public access`**. ALB ghi log qua mạng nội bộ AWS bằng Bucket Policy cấp riêng quyền `s3:PutObject` cho ELB service account `us-east-1` (`127311923021`). Tên các file `.log.gz` ghi nhận 2 IP node khác nhau xác nhận ALB hoạt động **Multi-AZ**.
-- **CloudWatch Dashboard (`Advanced-ALB-Dashboard`):** Theo dõi đủ 4 nhóm chỉ số (`RequestCount`, `TargetResponseTime`, `HealthyHostCount` theo từng Target Group, `HTTPCode_ELB_4XX_Count` & `HTTPCode_ELB_5XX_Count`) trong khung thời gian `1w` (`05-cloudwatch-final-review.png`).
-- **CloudWatch Alarm (`alb-high-5xx-alarm`):** Ngưỡng `HTTPCode_ELB_5XX_Count >= 5` trong 1 phút, cấu hình `TreatMissingData = notBreaching`, duy trì trạng thái `OK` khi hệ thống hoạt động ổn định.
+### 2.1. Amazon S3
+
+- Lưu ALB Access Logs trong bucket dành riêng cho logging.
+- Sử dụng bucket riêng để lưu kết quả truy vấn Athena.
+- Bật Block Public Access.
+- Bucket Policy chỉ cấp quyền ghi log cần thiết cho dịch vụ ELB.
+- Kiểm tra log được ghi đúng prefix AWSLogs của tài khoản triển khai.
+
+### 2.2. CloudWatch Dashboard
+
+Theo dõi các nhóm chỉ số:
+
+- RequestCount.
+- TargetResponseTime.
+- HealthyHostCount.
+- HTTPCode_ELB_4XX_Count.
+- HTTPCode_ELB_5XX_Count.
+
+### 2.3. CloudWatch Alarm
+
+Cấu hình cảnh báo:
+
+- Metric: HTTPCode_ELB_5XX_Count.
+- Threshold: >= 5.
+- Period: 60 seconds.
+- Evaluation Periods: 1.
+- TreatMissingData: notBreaching.
+
+Trạng thái OK cho biết điều kiện kích hoạt cảnh báo hiện không được đáp ứng.
+
+Do cấu hình notBreaching, Alarm cũng có thể ở trạng thái OK khi không có dữ liệu. Vì vậy, trạng thái OK không đủ để khẳng định toàn bộ hệ thống không có lỗi.
 
 ---
 
-## 3. Đánh giá giới hạn hệ thống (Phase 1)
+## 3. Giới hạn hệ thống Phase 1
 
-1. **Trạng thái `Unavailable` trên `tg-lambda`:** Nhóm chủ động tắt Health Check cho Target Group Lambda nhằm tránh ALB tự động invoke hàm mỗi 30 giây gây lãng phí lượt gọi; thực tế Lambda vẫn phục vụ traffic `200 OK` bình thường.
-2. **Trạng thái Alarm & Metric thưa trên CloudWatch:** Khi các backend không phát sinh lỗi Target 5XX, metric `HTTPCode_Target_5XX_Count` không được sinh ra trên CloudWatch nên nhóm giám sát qua `HTTPCode_ELB_5XX_Count`; Alarm ở trạng thái `OK` khi không có kịch bản bơm lỗi 5XX có chủ đích.
-3. **Chưa cấu hình HTTPS/TLS (Port 443):** Do không mua tên miền công khai và không cấp chứng chỉ ACM trong phạm vi Lab, hệ thống kiểm thử Host-based routing qua HTTP Header `Host: ecs.lab.local` trên cổng 80.
-4. **Ràng buộc môi trường AWS Learner Lab:**
-   - Bắt buộc dùng chung `LabRole` / `LabInstanceProfile` thay vì thiết kế IAM Role riêng theo nguyên tắc quyền tối thiểu (Least Privilege).
-   - Triển khai EC2/ECS trong Public Subnets kết hợp **Security Group Chaining** thay vì Private Subnets + NAT Gateway để tiết kiệm chi phí (~$32/tháng).
-   - Phiên Lab giới hạn 4 giờ nên cần tái triển khai bằng CloudFormation IaC và dọn sạch tài nguyên sau mỗi phiên.
+### 3.1. Lambda Target Group
+
+Lambda Target Group có thể hiển thị Unavailable khi Health Check bị tắt.
+
+Trạng thái này không đồng nghĩa Lambda bị lỗi. Khả năng hoạt động được kiểm chứng bằng request thực tế qua ALB và kết quả HTTP 200.
+
+### 3.2. Giám sát lỗi
+
+Phase 1 sử dụng HTTPCode_ELB_5XX_Count để theo dõi lỗi phát sinh từ ALB.
+
+Chỉ số này không bao gồm toàn bộ lỗi 5XX do backend trả về. Cần bổ sung HTTPCode_Target_5XX_Count trong các giai đoạn tiếp theo.
+
+### 3.3. HTTPS và tên miền
+
+Hệ thống sử dụng HTTP Port 80 trong phạm vi AWS Learner Lab.
+
+Host-based Routing được kiểm thử bằng HTTP Host Header mà không cần đăng ký tên miền thực tế.
+
+HTTPS, ACM Certificate và Route 53 là các hướng mở rộng khi triển khai production.
+
+### 3.4. AWS Learner Lab
+
+- Sử dụng LabRole và LabInstanceProfile có sẵn.
+- Giới hạn quyền tạo và quản lý một số tài nguyên IAM.
+- Sử dụng Public Subnets kết hợp Security Group Chaining.
+- Không sử dụng NAT Gateway nhằm giảm chi phí.
+- Sử dụng CloudFormation để hỗ trợ tái triển khai và cleanup.
+
+---
+
+## 4. Định hướng Phase 2 — Automated Canary & Rollback
+
+- Bổ sung CloudWatch Metrics cho lỗi ALB và lỗi backend.
+- Theo dõi Error Rate, RequestCount và TargetResponseTime.
+- Sử dụng CloudWatch Alarm kết hợp AWS Lambda để điều chỉnh trọng số Target Groups.
+- Khi phiên bản V2 vượt ngưỡng lỗi, thực hiện rollback về V1.
+- Tăng dần trọng số V2 từ 10% lên 25%, 50% và 100% khi đáp ứng điều kiện an toàn.
+- Thiết lập số lượng request tối thiểu và thời gian quan sát trước mỗi lần thay đổi trọng số.
+
+Các chức năng trên là định hướng mở rộng, chưa được triển khai trong Phase 1.
+
+---
+
+## 5. Định hướng Phase 3 — A/B Testing & Advanced Analytics
+
+- Phân chia người dùng thành các nhóm thử nghiệm A/B.
+- Duy trì tính nhất quán của nhóm người dùng trong quá trình thử nghiệm.
+- Phân tích Error Rate, Latency và các chỉ số nghiệp vụ bằng Athena.
+- Đánh giá kết quả bằng phương pháp thống kê.
+- Tự động lựa chọn phiên bản phù hợp dựa trên tiêu chí hiệu năng và độ ổn định.
+- Hoàn thiện HTTPS, IAM Least Privilege và bảo mật production.
+
+Các chức năng trên là định hướng nghiên cứu tiếp theo.
+
+---
+
+## 6. Kết luận
+
+Phase 1 đã xây dựng nền tảng tích hợp EC2, ECS Fargate và AWS Lambda thông qua Application Load Balancer.
+
+Hệ thống hỗ trợ định tuyến Layer 7, Weighted Canary, Access Logging, Monitoring và Infrastructure as Code.
+
+Đây là nền tảng để tiếp tục nghiên cứu Automated Canary Deployment, Auto Rollback và A/B Testing trong các giai đoạn tiếp theo.

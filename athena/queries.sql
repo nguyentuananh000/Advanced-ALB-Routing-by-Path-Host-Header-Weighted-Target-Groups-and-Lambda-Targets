@@ -50,53 +50,125 @@ WITH SERDEPROPERTIES (
   'serialization.format' = '1',
   'input.regex' = '([^ ]*) ([^ ]*) ([^ ]*) ([^ ]*):([0-9]*) ([^ ]*)[:-]([0-9]*) ([-.0-9]*) ([-.0-9]*) ([-.0-9]*) (|[-0-9]*) (-|[-0-9]*) ([-0-9]*) ([-0-9]*) \"([^ ]*) (.*) (- |[^ ]*)\" \"([^\"]*)\" ([A-Z0-9-_]+) ([A-Za-z0-9.-]*) ([^ ]*) \"([^\"]*)\" \"([^\"]*)\" \"([^\"]*)\" ([-.0-9]*) ([^ ]*) \"([^\"]*)\" \"([^\"]*)\" \"([^ ]*)\" \"([^ ]+?)\" \"([^ ]+)\" \"([^ ]*)\" \"([^ ]*)\" ?([^ ]*)?(?: .*)?'
 )
-LOCATION 's3://advanced-alb-logs-566520405475/AWSLogs/566520405475/elasticloadbalancing/us-east-1/';
+LOCATION 's3://iac-full-logs-566520405475/AWSLogs/566520405475/elasticloadbalancing/us-east-1/';
 
 -- ============================================================
--- Query 1: Verify Canary 90/10 traffic distribution on /app
+-- Advanced ALB Project - Week 4
+-- Final Analytics and System Verification
 -- ============================================================
-SELECT
-  split_part(target_group_arn, '/', 2) AS target_group,
-  COUNT(*) AS request_count,
-  ROUND(100.0 * COUNT(*) / SUM(COUNT(*)) OVER (), 2) AS percentage
+
+-- Update location if the table already exists
+ALTER TABLE alb_analytics.alb_logs
+SET LOCATION
+'s3://iac-full-logs-566520405475/AWSLogs/566520405475/elasticloadbalancing/us-east-1/';
+
+-- Query 0: Verify access log data
+SELECT *
 FROM alb_analytics.alb_logs
-WHERE request_url LIKE '%/app%'
+LIMIT 10;
+
+-- Query 1: Canary traffic distribution
+SELECT
+    split_part(target_group_arn, '/', 2) AS target_group,
+    COUNT(*) AS request_count,
+    ROUND(
+        100.0 * COUNT(*) / SUM(COUNT(*)) OVER (),
+        2
+    ) AS percentage
+FROM alb_analytics.alb_logs
+WHERE url_extract_path(request_url) LIKE '/app%'
+    AND matched_rule_priority = '60'
+    AND (
+        split_part(target_group_arn, '/', 2) LIKE '%tg-ec2-v1'
+        OR
+        split_part(target_group_arn, '/', 2) LIKE '%tg-ec2-v2'
+    )
 GROUP BY split_part(target_group_arn, '/', 2)
 ORDER BY request_count DESC;
 
--- ============================================================
--- Query 2: Compare Avg & p95 latency (ms) across EC2, ECS, Lambda
--- ============================================================
+-- Query 2: Average and p95 latency by backend
 SELECT
-  split_part(target_group_arn, '/', 2) AS target_group,
-  COUNT(*) AS total_requests,
-  ROUND(AVG(target_processing_time) * 1000, 2) AS avg_latency_ms,
-  ROUND(approx_percentile(target_processing_time, 0.95) * 1000, 2) AS p95_latency_ms
+    split_part(target_group_arn, '/', 2) AS target_group,
+    COUNT(*) AS total_requests,
+    ROUND(
+        AVG(target_processing_time) * 1000,
+        2
+    ) AS avg_latency_ms,
+    ROUND(
+        approx_percentile(target_processing_time, 0.95) * 1000,
+        2
+    ) AS p95_latency_ms
 FROM alb_analytics.alb_logs
 WHERE target_processing_time >= 0
+    AND target_group_arn IS NOT NULL
+    AND target_group_arn <> '-'
 GROUP BY split_part(target_group_arn, '/', 2)
 ORDER BY avg_latency_ms ASC;
 
--- ============================================================
--- Query 3: HTTP status code distribution (200, 404, 5xx)
--- ============================================================
+-- Query 3: HTTP status code distribution
 SELECT
-  elb_status_code,
-  target_status_code,
-  COUNT(*) AS total_requests
+    elb_status_code,
+    target_status_code,
+    COUNT(*) AS total_requests
 FROM alb_analytics.alb_logs
 GROUP BY elb_status_code, target_status_code
 ORDER BY total_requests DESC;
 
--- ============================================================
--- Query 4: Top requested URLs & matched Listener Rule priority
--- ============================================================
+-- Query 4: Listener rule verification
 SELECT
-  matched_rule_priority,
-  request_url,
-  elb_status_code,
-  COUNT(*) AS requests
+    matched_rule_priority,
+    request_url,
+    elb_status_code,
+    COUNT(*) AS requests
 FROM alb_analytics.alb_logs
-GROUP BY matched_rule_priority, request_url, elb_status_code
+GROUP BY
+    matched_rule_priority,
+    request_url,
+    elb_status_code
 ORDER BY requests DESC
-LIMIT 10;
+LIMIT 20;
+
+-- Query 5: Error rate by target group
+SELECT
+    split_part(target_group_arn, '/', 2) AS target_group,
+    COUNT(*) AS total_requests,
+    SUM(
+        CASE
+            WHEN elb_status_code BETWEEN 500 AND 599
+            THEN 1 ELSE 0
+        END
+    ) AS error_count,
+    ROUND(
+        100.0 * SUM(
+            CASE
+                WHEN elb_status_code BETWEEN 500 AND 599
+                THEN 1 ELSE 0
+            END
+        ) / COUNT(*),
+        2
+    ) AS error_rate_pct
+FROM alb_analytics.alb_logs
+WHERE target_group_arn IS NOT NULL
+    AND target_group_arn <> '-'
+GROUP BY split_part(target_group_arn, '/', 2)
+ORDER BY error_rate_pct DESC;
+
+-- Query 6: Daily request statistics
+SELECT
+    SUBSTR(time, 1, 10) AS request_date,
+    COUNT(*) AS total_requests,
+    SUM(
+        CASE
+            WHEN elb_status_code = 200
+            THEN 1 ELSE 0
+        END
+    ) AS successful_requests,
+    SUM(
+        CASE
+            WHEN elb_status_code BETWEEN 500 AND 599
+            THEN 1 ELSE 0
+        END
+    ) AS error_requests
+FROM alb_analytics.alb_logs
+GROUP BY SUBSTR(time, 1, 10)
+ORDER BY request_date DESC;
